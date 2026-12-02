@@ -379,10 +379,27 @@ def build_offline_baseline_invariants(
 
     volatile_fields = list(volatile_fields_hint or [])
     if not volatile_fields:
+        # Inspect AST dict literals for keys populated by uuid/now/time calls
+        try:
+            tree = ast.parse(legacy_code)
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Dict):
+                    for k_node, v_node in zip(node.keys, node.values):
+                        if isinstance(k_node, ast.Constant) and isinstance(k_node.value, str):
+                            v_src = ast.unparse(v_node).lower()
+                            if any(tok in v_src for tok in ("uuid", ".now(", ".utcnow(", "time.time")):
+                                if k_node.value not in volatile_fields:
+                                    volatile_fields.append(k_node.value)
+        except Exception:
+            pass
+
         for tr in sample_traces:
             out = tr.get("expected_legacy_output") or {}
             for k in out:
-                if any(tok in k.lower() for tok in ("uuid", "id", "ref", "at", "timestamp")):
+                kl = k.lower()
+                if kl.endswith(("_at", "_id", "_uuid", "_ref")) or any(
+                    tok in kl for tok in ("uuid", "tx_id", "timestamp", "generated_at", "computed_at", "queued_at")
+                ):
                     if k not in volatile_fields:
                         volatile_fields.append(k)
 

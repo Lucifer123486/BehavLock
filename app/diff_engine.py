@@ -41,14 +41,14 @@ def _is_valid_iso_timestamp(val: Any) -> bool:
 def _validate_volatile_value(field_name: str, val: Any) -> Tuple[bool, str]:
     """Validate structural format of a volatile field (UUID or ISO timestamp)."""
     low = field_name.lower()
-    if any(tok in low for tok in ("uuid", "tx_id", "ref", "_id")):
+    if any(tok in low for tok in ("uuid", "tx_id", "_id", "_ref")) or low.endswith("_ref"):
         if _is_valid_uuid(val):
             return True, "valid UUID"
         # Accept non-empty opaque ID if not explicitly uuid-named, unless empty/None
         if "uuid" not in low and isinstance(val, str) and len(val.strip()) >= 8:
             return True, "valid opaque ID"
         return False, f"Invalid UUID/ID format: {val!r}"
-    if any(tok in low for tok in ("at", "time", "timestamp", "date")):
+    if low.endswith("_at") or any(tok in low for tok in ("time", "timestamp", "date")):
         if _is_valid_iso_timestamp(val):
             return True, "valid ISO-8601 timestamp"
         return False, f"Invalid ISO-8601 timestamp format: {val!r}"
