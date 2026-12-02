@@ -227,7 +227,7 @@ Returns `status` (`"GATE_FAILED"` or `"GATE_PASSED"`), `normalized_volatile_fiel
 
 ## Free 1-Click Deploy on Render
 
-This repository includes a [`render.yaml`](render.yaml) Blueprint configured for Render's **Free Docker Tier** (`plan: free`, `healthCheckPath: /health`, Singapore region).
+This repository includes a [`render.yaml`](render.yaml) Blueprint configured for Render's **Free Docker Tier** (`plan: free`, `healthCheckPath: /health`, Oregon US West region — required for Gemini API IP compatibility).
 
 <a href="https://render.com/deploy?repo=https://github.com/Lucifer123486/BehavLock">
   <img src="https://render.com/images/deploy-to-render-button.svg" alt="Deploy to Render" />
