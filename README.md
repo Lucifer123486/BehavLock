@@ -25,6 +25,7 @@
   <a href="#-enterprise-migration-scenarios">Scenarios</a> &bull;
   <a href="#-quick-start">Quick Start</a> &bull;
   <a href="#-api-reference">API Reference</a> &bull;
+  <a href="#-free-1-click-deploy-on-render">Render Deploy</a> &bull;
   <a href="#-cloud-run-deployment">Cloud Run Deploy</a>
 </p>
 
@@ -221,6 +222,20 @@ Returns structured `invariants`, `volatile_fields`, and 42 `adversarial_test_inp
 Returns `status` (`"GATE_FAILED"` or `"GATE_PASSED"`), `normalized_volatile_fields`, collapsed `root_cause_groups`, and a cryptographic `receipt` (`behavlock.receipt.v1`).
 
 </details>
+
+---
+
+## Free 1-Click Deploy on Render
+
+This repository includes a [`render.yaml`](render.yaml) Blueprint configured for Render's **Free Docker Tier** (`plan: free`, `healthCheckPath: /health`, Singapore region).
+
+<a href="https://render.com/deploy?repo=https://github.com/Lucifer123486/BehavLock">
+  <img src="https://render.com/images/deploy-to-render-button.svg" alt="Deploy to Render" />
+</a>
+
+1. Click **Deploy to Render** above (or go to [dashboard.render.com](https://dashboard.render.com) &rarr; **New +** &rarr; **Blueprint** &rarr; connect `Lucifer123486/BehavLock`).
+2. When prompted for `GEMINI_API_KEY`, paste your Gemini API key (marked `sync: false` so it stays private).
+3. Render builds [Dockerfile](Dockerfile) automatically and serves your live public `https://behavlock.onrender.com` URL.
 
 ---
 
