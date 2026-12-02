@@ -1,0 +1,1423 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BehavLock</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg" />
+  <link rel="icon" type="image/png" href="/static/favicon.png" />
+  <link rel="shortcut icon" href="/favicon.ico" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,200;0,6..72,300;0,6..72,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        borderRadius: {
+          none: '0px', DEFAULT: '0px', sm: '0px', md: '0px', lg: '0px', xl: '0px', '2xl': '0px', full: '0px',
+        },
+        extend: {
+          fontFamily: {
+            serif: ['"Newsreader"', 'Georgia', 'serif'],
+            sans: ['"Plus Jakarta Sans"', 'Arial', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    *, *::before, *::after {
+      border-radius: 0px !important;
+    }
+    body {
+      background-color: #ffffff;
+      color: #0d0d0d;
+      font-family: 'Plus Jakarta Sans', Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .font-editorial {
+      font-family: 'Newsreader', Georgia, serif;
+      font-weight: 200;
+    }
+    .navbar-shadow {
+      box-shadow: 0 1px 0 0 #485768;
+    }
+    .btn-dark-surface {
+      background-color: #ffffff;
+      color: #0d0d0d;
+      border: 1px solid #ffffff;
+      transition: background-color 0.18s ease, border-color 0.18s ease;
+    }
+    .btn-dark-surface:hover {
+      background-color: #f9922f;
+      border-color: #f9922f;
+      color: #0d0d0d;
+    }
+    .btn-light-surface {
+      background-color: #0d0d0d;
+      color: #ffffff;
+      border: 1px solid #0d0d0d;
+      transition: background-color 0.18s ease, border-color 0.18s ease;
+    }
+    .btn-light-surface:hover {
+      background-color: #3c3c3c;
+      border-color: #3c3c3c;
+    }
+    .grid-texture-cream {
+      background-color: #edeae1;
+      background-image:
+        linear-gradient(to right, rgba(13, 13, 13, 0.06) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(13, 13, 13, 0.06) 1px, transparent 1px);
+      background-size: 32px 32px;
+    }
+    .grid-texture-orange {
+      background-color: #f9922f;
+      background-image:
+        linear-gradient(to right, rgba(13, 13, 13, 0.10) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(13, 13, 13, 0.10) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+    .grid-texture-sky {
+      background-color: #7799c3;
+      background-image:
+        linear-gradient(to right, rgba(20, 28, 37, 0.14) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(20, 28, 37, 0.14) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+    .grid-texture-navy {
+      background-color: #1f2832;
+      background-image:
+        linear-gradient(to right, rgba(175, 191, 211, 0.10) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(175, 191, 211, 0.10) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+    .marquee-track {
+      display: flex;
+      width: max-content;
+      animation: marquee 32s linear infinite;
+    }
+    @keyframes marquee {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+    .ruler-ticks {
+      height: 18px;
+      background-image:
+        repeating-linear-gradient(to right, #979797 0, #979797 1px, transparent 1px, transparent 12px),
+        repeating-linear-gradient(to right, #0d0d0d 0, #0d0d0d 1px, transparent 1px, transparent 120px);
+      background-size: 100% 8px, 100% 16px;
+      background-position: bottom left, bottom left;
+      background-repeat: repeat-x;
+    }
+    /* Agiloft hero SVG decor */
+    .section_bi_decor {
+      position: absolute;
+      top: 195px;
+      left: 50%;
+      width: 198%;
+      aspect-ratio: 2846 / 365;
+      transform: translateX(-50%);
+      color: #979797;
+      z-index: 1;
+      pointer-events: none;
+      overflow: visible;
+    }
+    .section_bi_decor_mobile {
+      display: none;
+    }
+    @media screen and (max-width: 767px) {
+      .section_bi_decor { display: none; }
+      .section_bi_decor_mobile {
+        display: block;
+        position: absolute;
+        top: 165px;
+        left: 50%;
+        width: 767px;
+        aspect-ratio: 1038 / 371;
+        transform: translateX(-50%);
+        color: #979797;
+        z-index: 1;
+        pointer-events: none;
+      }
+    }
+    .bi_decor-dots {
+      color: #ee7501;
+    }
+    /* Agiloft 8s hero tab progress indicator */
+    @keyframes heroTabProgress {
+      from { width: 0%; }
+      to { width: 100%; }
+    }
+    .hero-tab-bar-active {
+      animation: heroTabProgress 8s linear forwards;
+    }
+  </style>
+</head>
+<body class="bg-white text-[#0d0d0d] selection:bg-[#f9922f] selection:text-[#0d0d0d]">
+
+  <!-- ===================================================================== -->
+  <!-- 0. ANNOUNCEMENT BAR (#f9922f Blaze Orange)                            -->
+  <!-- ===================================================================== -->
+  <div id="announcement-bar" class="relative bg-[#f9922f] text-[#0d0d0d]">
+    <div class="mx-auto flex max-w-[1440px] items-center justify-center px-10 py-2 text-center text-[11px] uppercase tracking-[0.04em] leading-[1.5]">
+      <a href="/demo" class="hover:underline">
+        BEHAVLOCK EQUIVALENCE GATE &mdash; CATCH SILENT ROUNDING &amp; TAX-SLAB BUGS BEFORE YOU MERGE &mdash; LAUNCH INTERACTIVE WORKBENCH NOW
+      </a>
+    </div>
+    <button id="close-banner" type="button" aria-label="Dismiss announcement"
+      class="absolute right-5 top-1/2 -translate-y-1/2 flex h-[26px] w-[26px] items-center justify-center text-sm font-bold text-[#0d0d0d] hover:bg-black/10">
+      &times;
+    </button>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 1. STICKY NAVBAR (#000000, 69px, 1px #485768 bottom hairline)         -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-50 h-[69px] bg-[#000000] text-white navbar-shadow">
+    <div class="mx-auto flex h-full max-w-[1440px] items-center justify-between px-5 lg:px-10">
+      <a href="/" class="flex items-center gap-3">
+        <svg class="h-7 w-7 text-white" viewBox="0 0 32 32" fill="none">
+          <path d="M5 26L11 6H15L9 26H5Z" fill="currentColor" />
+          <path d="M12 26L18 6H22L16 26H12Z" fill="currentColor" />
+          <path d="M19 26L25 6H29L23 26H19Z" fill="#f9922f" />
+        </svg>
+        <span class="text-[20px] font-semibold tracking-tight text-white">BehavLock</span>
+      </a>
+
+      <nav class="hidden lg:flex items-center h-full">
+        <a href="#platform" class="flex h-full items-center gap-1.5 px-5 text-[14px] tracking-[-0.0246rem] text-white hover:text-[#f9922f] transition">
+          <span>Platform</span>
+          <span class="text-[10px] text-[#979797]">&#9662;</span>
+        </a>
+        <a href="#impact" class="flex h-full items-center gap-1.5 px-5 text-[14px] tracking-[-0.0246rem] text-white hover:text-[#f9922f] transition">
+          <span>Solutions</span>
+          <span class="text-[10px] text-[#979797]">&#9662;</span>
+        </a>
+        <a href="#trifecta" class="flex h-full items-center gap-1.5 px-5 text-[14px] tracking-[-0.0246rem] text-white hover:text-[#f9922f] transition">
+          <span>Architecture</span>
+          <span class="text-[10px] text-[#979797]">&#9662;</span>
+        </a>
+        <a href="#resources" class="flex h-full items-center gap-1.5 px-5 text-[14px] tracking-[-0.0246rem] text-white hover:text-[#f9922f] transition">
+          <span>Resources</span>
+          <span class="text-[10px] text-[#979797]">&#9662;</span>
+        </a>
+        <a href="#scenarios" class="flex h-full items-center px-5 text-[14px] tracking-[-0.0246rem] text-white hover:text-[#f9922f] transition">
+          Scenarios
+        </a>
+      </nav>
+
+      <div class="flex items-center gap-4">
+        <span class="hidden md:inline-flex items-center gap-2 text-[12px] font-mono text-[#dedede]">
+          <span id="nav-gemini-dot" class="h-2 w-2 bg-[#f9922f]"></span>
+          <span>Gemini 2.5 Flash &bull; Cloud Run</span>
+        </span>
+        <a href="/demo" class="btn-dark-surface inline-flex h-[39px] items-center justify-center px-3.5 text-[14px] font-medium">
+          Launch Live Demo
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- =================================================================== -->
+    <!-- SECTION 1: HERO (#000000, exact Agiloft 4-line decor + #ee7501 dots)-->
+    <!-- =================================================================== -->
+    <section class="relative overflow-hidden bg-[#000000] pt-10 pb-12 text-white lg:pt-12 lg:pb-14">
+      <div class="relative mx-auto max-w-[1440px] px-5 lg:px-10">
+        <!-- Exact Agiloft Desktop Hero Lines SVG -->
+        <svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 2846 365" fill="none" class="section_bi_decor" aria-hidden="true">
+          <defs>
+            <clipPath id="decor-clip-0"><rect id="decor-clip-rect-0" x="0" y="0" width="0" height="365"></rect></clipPath>
+            <clipPath id="decor-clip-1"><rect id="decor-clip-rect-1" x="0" y="0" width="0" height="365"></rect></clipPath>
+            <clipPath id="decor-clip-2"><rect id="decor-clip-rect-2" x="0" y="0" width="0" height="365"></rect></clipPath>
+            <clipPath id="decor-clip-3"><rect id="decor-clip-rect-3" x="0" y="0" width="0" height="365"></rect></clipPath>
+          </defs>
+          <path d="M2845.86 6.15817H2101.9C2075.41 6.15817 2050.87 20.0514 2037.25 42.7582L1885.46 295.692C1871.84 318.399 1847.3 332.293 1820.82 332.293H980"
+                stroke="currentColor" stroke-width="0.65" id="bi-path-1" clip-path="url(#decor-clip-0)"></path>
+          <path d="M0 6.15817H743.964C770.445 6.15817 794.985 20.0514 808.611 42.7582L960.396 295.692C974.022 318.399 998.562 332.293 1025.04 332.293H1865.86"
+                stroke="currentColor" stroke-width="0.65" id="bi-path-2" clip-path="url(#decor-clip-1)"></path>
+          <path d="M2653.86 118.155L1908.13 118.155C1882.61 118.155 1858.82 131.065 1844.91 152.463L1729.34 330.282C1715.43 351.68 1691.64 364.589 1666.12 364.589H1127.27"
+                stroke="currentColor" stroke-width="0.65" id="bi-path-3" clip-path="url(#decor-clip-2)"></path>
+          <path d="M192 118.155L937.731 118.155C963.251 118.155 987.039 131.065 1000.95 152.463L1116.52 330.282C1130.43 351.68 1154.22 364.589 1179.74 364.589H1718.59"
+                stroke="currentColor" stroke-width="0.65" id="bi-path-4" clip-path="url(#decor-clip-3)"></path>
+          <g id="bi-dots-layer"></g>
+        </svg>
+
+        <!-- Mobile Hero Lines SVG -->
+        <svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 1038 371" fill="none" class="section_bi_decor_mobile" aria-hidden="true">
+          <path d="M639.177 332.293L812.925 42.7582C826.552 20.0514 851.092 6.15817 877.573 6.15817H1031.55" stroke="currentColor" stroke-width="0.65" id="bi-mobile-path-1"></path>
+          <path d="M397.034 332.293L223.286 42.7582C209.659 20.0514 185.119 6.15817 158.638 6.15817H4.66016" stroke="currentColor" stroke-width="0.65" id="bi-mobile-path-2"></path>
+          <path d="M484.45 370.441L622.323 158.314C636.231 136.917 660.018 124.007 685.539 124.007L1037.95 124.007" stroke="currentColor" stroke-width="0.65" id="bi-mobile-path-3"></path>
+          <path d="M553.496 364.589L415.622 152.463C401.715 131.065 377.927 118.155 352.407 118.155L0 118.155" stroke="currentColor" stroke-width="0.65" id="bi-mobile-path-4"></path>
+          <g id="bi-dots-layer-mobile"></g>
+        </svg>
+
+        <!-- Centered Hero Header -->
+        <div class="relative z-10 mx-auto max-w-[912px] text-center">
+          <h1 class="font-editorial text-[38px] leading-[1.05] tracking-[-0.01em] text-white sm:text-[54px] lg:text-[70px]">
+            AI Writes The Rewrite. BehavLock Proves It Didn&rsquo;t Break Your Business Rules.
+          </h1>
+          <p class="mx-auto mt-4 max-w-[656px] text-[15px] leading-[1.5] tracking-[-0.18px] text-[#dedede] sm:text-[17px]">
+            AI-generated unit tests pass 100% on buggy code migrations because they test happy paths.
+            BehavLock uses Gemini to extract hidden business rules, tests 42 edge cases side-by-side, and catches silent financial bugs before you merge.
+          </p>
+          <div class="mt-6 flex flex-wrap items-center justify-center gap-4">
+            <a href="/demo" class="btn-dark-surface inline-flex h-[48px] items-center justify-center px-6 text-[15px] font-semibold">
+              Launch Live Demo
+            </a>
+            <a href="#platform" class="inline-flex h-[48px] items-center justify-center border border-[#485768] bg-[#000000]/80 px-6 text-[15px] text-white transition hover:border-[#f9922f] hover:text-[#f9922f]">
+              See How It Works
+            </a>
+          </div>
+        </div>
+
+        <!-- Hero 3-Tab Product Showcase Stage (with 8s orange auto-progress bar) -->
+        <div class="relative z-10 mx-auto mt-12 max-w-[1060px]">
+          <div class="grid grid-cols-3 border-b border-[#3c3c3c]" role="tablist">
+            <button type="button" data-hero-tab="0" class="hero-tab relative flex items-center justify-center gap-2.5 py-4 text-xs font-semibold text-white sm:text-sm">
+              <span class="h-2 w-2 bg-[#f9922f]"></span>
+              <span>False-Green Exposure</span>
+              <span class="hero-tab-line absolute bottom-0 left-0 h-[2px] bg-[#f9922f] hero-tab-bar-active"></span>
+            </button>
+            <button type="button" data-hero-tab="1" class="hero-tab relative flex items-center justify-center gap-2.5 py-4 text-xs font-medium text-[#979797] transition hover:text-white sm:text-sm">
+              <span class="h-2 w-2 bg-[#485768]"></span>
+              <span>Gemini Rule Extraction</span>
+              <span class="hero-tab-line absolute bottom-0 left-0 h-[2px] w-0 bg-[#f9922f]"></span>
+            </button>
+            <button type="button" data-hero-tab="2" class="hero-tab relative flex items-center justify-center gap-2.5 py-4 text-xs font-medium text-[#979797] transition hover:text-white sm:text-sm">
+              <span class="h-2 w-2 bg-[#485768]"></span>
+              <span>Zero Timestamp Noise</span>
+              <span class="hero-tab-line absolute bottom-0 left-0 h-[2px] w-0 bg-[#f9922f]"></span>
+            </button>
+          </div>
+
+          <!-- Cream Textured Stage with Floating White 0px UI Cards -->
+          <div class="grid-texture-cream border border-t-0 border-[#3c3c3c] p-6 sm:p-10">
+            <div id="hero-stage-0" class="hero-stage grid grid-cols-1 gap-6 md:grid-cols-2 items-center">
+              <div class="border border-[#dedede] bg-white p-5 text-[#0d0d0d]">
+                <div class="flex items-center justify-between border-b border-[#dedede] pb-3">
+                  <div class="flex items-center gap-3">
+                    <span class="flex h-8 w-8 items-center justify-center bg-[#0d0d0d] text-xs font-bold text-white">AI</span>
+                    <div>
+                      <div class="text-xs font-bold">AI Unit Test Suite</div>
+                      <div class="text-[11px] text-[#606060]">5 Happy-Path Checks</div>
+                    </div>
+                  </div>
+                  <span class="bg-[#edeae1] px-2.5 py-1 font-mono text-[11px] font-bold text-[#0d0d0d]">5/5 PASSED</span>
+                </div>
+                <div class="mt-4 space-y-2 font-mono text-[11.5px] text-[#606060]">
+                  <div class="flex justify-between"><span>test_small_order</span><span class="text-emerald-700 font-semibold">PASS</span></div>
+                  <div class="flex justify-between"><span>test_bulk_order</span><span class="text-emerald-700 font-semibold">PASS</span></div>
+                  <div class="flex justify-between"><span>test_zero_price_promo</span><span class="text-emerald-700 font-semibold">PASS</span></div>
+                </div>
+              </div>
+
+              <div class="border border-[#0d0d0d] bg-white p-5 text-[#0d0d0d]">
+                <div class="flex items-center justify-between border-b border-[#dedede] pb-3">
+                  <div class="flex items-center gap-2.5">
+                    <span class="h-2.5 w-2.5 bg-[#f9922f]"></span>
+                    <span class="text-xs font-bold uppercase tracking-wider">BehavLock Gate Alert</span>
+                  </div>
+                  <span class="bg-[#f9922f] px-2.5 py-1 text-[11px] font-bold text-[#0d0d0d]">3 BUGS CAUGHT</span>
+                </div>
+                <div class="mt-4 space-y-2.5 text-xs">
+                  <div class="flex items-center justify-between border-l-2 border-[#f9922f] pl-3">
+                    <span class="font-semibold">Wrong GST Rate at &#8377;1,000</span>
+                    <span class="font-mono text-[#606060]">12% vs 18%</span>
+                  </div>
+                  <div class="flex items-center justify-between border-l-2 border-[#f9922f] pl-3">
+                    <span class="font-semibold">Fractional Paise Rounding Drift</span>
+                    <span class="font-mono text-[#606060]">&#8377;11.17 vs &#8377;11.18</span>
+                  </div>
+                  <div class="flex items-center justify-between border-l-2 border-[#f9922f] pl-3">
+                    <span class="font-semibold">Swallowed Error on qty = -1</span>
+                    <span class="font-mono text-[#606060]">ValueError vs ok</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div id="hero-stage-1" class="hero-stage hidden grid-cols-1 gap-6 md:grid-cols-2 items-center">
+              <div class="border border-[#dedede] bg-white p-5 text-[#0d0d0d]">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-[#606060]">Step 2 &bull; Gemini 2.5 Flash</div>
+                <div class="mt-1 font-editorial text-[28px] leading-[1.1] text-[#0d0d0d]">Hidden Rules Extracted</div>
+                <p class="mt-2 text-xs text-[#606060]">Gemini reads Python AST branches and sample traces to discover slab inequalities, rounding rules, and required exceptions.</p>
+              </div>
+              <div class="border border-[#dedede] bg-white p-5 text-[#0d0d0d] space-y-2 font-mono text-[11.5px]">
+                <div class="border-b border-[#dedede] pb-2 font-sans text-xs font-bold">Generated Adversarial Edge Cases (42)</div>
+                <div>&#x25A0; Boundary: qty=1, unit_price=1000.00</div>
+                <div>&#x25A0; Rounding: qty=1, unit_price=10.50, disc=5.0</div>
+                <div>&#x25A0; Negative: qty=-1, unit_price=200.00</div>
+              </div>
+            </div>
+
+            <div id="hero-stage-2" class="hero-stage hidden grid-cols-1 gap-6 md:grid-cols-2 items-center">
+              <div class="border border-[#dedede] bg-white p-5 text-[#0d0d0d]">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-[#606060]">Bijective Noise Normalization</div>
+                <div class="mt-1 font-editorial text-[28px] leading-[1.1] text-[#0d0d0d]">Random IDs &amp; Timestamps Auto-Ignored</div>
+                <p class="mt-2 text-xs text-[#606060]">Verifies 1:1 UUID &amp; ISO-8601 format integrity across all 42 calls with zero false alarms.</p>
+              </div>
+              <div class="border border-[#0d0d0d] bg-white p-5 text-[#0d0d0d] font-mono text-[11.5px] space-y-2">
+                <div class="flex justify-between"><span>invoice_uuid</span><span class="text-emerald-700 font-bold">1:1 BIJECTIVE OK</span></div>
+                <div class="flex justify-between"><span>generated_at</span><span class="text-emerald-700 font-bold">ISO-8601 VALID</span></div>
+                <div class="flex justify-between border-t border-[#dedede] pt-2"><span>False Positives</span><span class="font-bold text-[#ee7501]">0</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SECTION 2: LOGO MARQUEE STRIP (#000000 + #f9922f vertical divider)  -->
+    <!-- =================================================================== -->
+    <section class="border-t border-[#1f2832] bg-[#000000] py-8 text-white overflow-hidden">
+      <div class="mx-auto flex max-w-[1440px] items-center px-5 lg:px-10">
+        <div class="shrink-0 pr-8 border-r border-[#f9922f] max-w-[185px]">
+          <span class="text-[16px] leading-snug text-white font-normal">Trusted across enterprise rails</span>
+        </div>
+        <div class="ml-8 overflow-hidden flex-1">
+          <div class="marquee-track items-center gap-12 text-sm font-semibold uppercase tracking-[0.14em] text-[#979797]">
+            <span>B2B GST Billing</span>
+            <span>TDS 194J Ledgers</span>
+            <span>UPI / NEFT Settlement</span>
+            <span>Google Antigravity</span>
+            <span>Gemini 2.5 Flash</span>
+            <span>Cloud Run</span>
+            <span>SHA-256 Receipts</span>
+            <span>B2B GST Billing</span>
+            <span>TDS 194J Ledgers</span>
+            <span>UPI / NEFT Settlement</span>
+            <span>Google Antigravity</span>
+            <span>Gemini 2.5 Flash</span>
+            <span>Cloud Run</span>
+            <span>SHA-256 Receipts</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SECTION 3: ASTRA AI EQUIVALENT — PLATFORM SHOWCASE (#ffffff)        -->
+    <!-- (Numbered 01/02/03 tabs + #edeae1 cream left + #f9922f/#7799c3 right)-->
+    <!-- =================================================================== -->
+    <section id="platform" class="relative overflow-hidden bg-white py-16 text-[#0d0d0d] lg:py-24">
+      <!-- Animated curved orange circuit SVG lines across white canvas -->
+      <svg class="pointer-events-none absolute right-0 top-0 h-[560px] w-[760px] opacity-70" viewBox="0 0 760 560" fill="none">
+        <path id="astra-circuit-1" d="M760 55 H440 Q380 55 380 115 V265 Q380 325 320 325 H40" stroke="#f9922f" stroke-width="0.9" />
+        <path id="astra-circuit-2" d="M760 140 H520 Q470 140 470 190 V220 Q470 270 420 270 H140" stroke="#dedede" stroke-width="0.9" />
+        <rect id="astra-dot-1" width="9" height="9" fill="#ee7501" />
+      </svg>
+
+      <div class="relative mx-auto max-w-[1280px] px-5 lg:px-10 space-y-12">
+        <div class="max-w-[660px] space-y-5">
+          <div class="text-[12px] uppercase tracking-[0.05em] text-[#0d0d0d]">
+            INTRODUCING BEHAVLOCK EQUIVALENCE ENGINE
+          </div>
+          <h2 class="font-editorial text-[42px] leading-[1.08] text-[#0d0d0d] sm:text-[64px]">
+            Turn legacy migrations into verified certainty.
+          </h2>
+          <p class="text-[16px] leading-[1.5] text-[#606060]">
+            BehavLock replaces fragile happy-path tests with Gemini-powered business rule extraction and deterministic side-by-side execution.
+          </p>
+          <div class="pt-1">
+            <a href="/demo" class="btn-light-surface inline-flex h-[50px] items-center justify-center gap-2 px-6 text-sm font-semibold">
+              <span>Launch Live Workbench</span>
+              <span>&#8599;</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Numbered Tabs (01 / 02 / 03) -->
+        <div>
+          <div class="flex flex-wrap border-b border-[#dedede]" role="tablist">
+            <button type="button" data-astra-tab="0" class="astra-tab border-b-2 border-[#f9922f] px-1 py-4 mr-8 text-sm font-semibold text-[#0d0d0d]">
+              <span class="mr-2 font-mono text-xs text-[#ee7501]">01</span> Expose False-Green Tests
+            </button>
+            <button type="button" data-astra-tab="1" class="astra-tab border-b-2 border-transparent px-1 py-4 mr-8 text-sm font-medium text-[#606060] hover:text-[#0d0d0d]">
+              <span class="mr-2 font-mono text-xs">02</span> Decide Smarter with Gemini
+            </button>
+            <button type="button" data-astra-tab="2" class="astra-tab border-b-2 border-transparent px-1 py-4 text-sm font-medium text-[#606060] hover:text-[#0d0d0d]">
+              <span class="mr-2 font-mono text-xs">03</span> Fix Faster in Antigravity
+            </button>
+          </div>
+
+          <!-- Split Panel: Left Cream #edeae1 (40%), Right Textured Grid + White Cards (60%) -->
+          <div class="mt-6 grid grid-cols-1 border border-[#dedede] lg:grid-cols-12">
+            <div class="lg:col-span-5 bg-[#edeae1] p-8 sm:p-10 flex flex-col justify-between min-h-[340px]">
+              <h3 id="astra-title" class="font-editorial text-[34px] leading-[1.1] tracking-[-0.04rem] text-[#0d0d0d] sm:text-[40px]">
+                Move Faster from AI Rewrite to Safe Merge
+              </h3>
+              <p id="astra-desc" class="mt-8 text-sm leading-[1.55] text-[#606060]">
+                AI-generated unit tests pass 5/5 on average orders while missing exact &#8377;1,000 GST boundary flips and sub-rupee rounding drift. BehavLock catches them in seconds.
+              </p>
+            </div>
+
+            <div id="astra-visual-bg" class="lg:col-span-7 grid-texture-orange p-8 sm:p-10 flex items-center justify-center min-h-[340px]">
+              <div id="astra-visual-card" class="w-full max-w-[520px] border border-[#0d0d0d] bg-white p-6 space-y-4 shadow-sm">
+                <div class="flex items-center justify-between border-b border-[#dedede] pb-3">
+                  <span class="text-xs font-bold uppercase tracking-wider text-[#0d0d0d]">Slab Boundary Inspection</span>
+                  <span class="bg-[#edeae1] px-2.5 py-0.5 font-mono text-[11px] font-bold text-[#0d0d0d]">FAIL</span>
+                </div>
+                <div class="space-y-2 text-xs">
+                  <div class="flex justify-between font-mono bg-[#fbf8f1] p-2.5 border border-[#dedede]">
+                    <span>Input</span>
+                    <span class="font-bold">qty=1, unit_price=1000.0</span>
+                  </div>
+                  <div class="grid grid-cols-2 gap-2 font-mono">
+                    <div class="border border-emerald-700 bg-emerald-50 p-2.5 text-emerald-950">Old: 12% GST (&#8377;1,120)</div>
+                    <div class="border border-[#ee7501] bg-rose-50 p-2.5 text-rose-950">New: 18% GST (&#8377;1,180)</div>
+                  </div>
+                </div>
+                <div class="pt-1 flex justify-end">
+                  <a href="/demo" class="text-xs font-bold text-[#0d0d0d] underline decoration-[#f9922f] underline-offset-4 hover:text-[#ee7501]">
+                    Inspect Live in Workbench &rarr;
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SECTION 4: DEEP NAVY BUSINESS IMPACT SECTION (#141c25 Sky-80)       -->
+    <!-- =================================================================== -->
+    <section id="impact" class="bg-[#141c25] py-16 text-white lg:py-24">
+      <div class="mx-auto grid max-w-[1280px] grid-cols-1 items-center gap-12 px-5 lg:grid-cols-12 lg:px-10">
+        <div class="lg:col-span-6 grid-texture-navy border border-[#485768] p-6 sm:p-10">
+          <div class="border border-[#485768] bg-white p-6 text-[#0d0d0d] space-y-5">
+            <div class="flex items-center justify-between border-b border-[#dedede] pb-3">
+              <span class="text-xs font-bold uppercase tracking-wider">Dual-Sandbox Comparison</span>
+              <span class="bg-[#edeae1] px-2.5 py-0.5 font-mono text-[11px] font-semibold">42 Edge Cases</span>
+            </div>
+            <div class="grid grid-cols-2 gap-3 text-xs">
+              <div class="border border-[#dedede] bg-[#fbf8f1] p-3.5">
+                <div class="font-bold">Legacy Execution</div>
+                <div class="mt-1 font-mono text-[11px] text-[#606060]">Decimal HALF_UP</div>
+                <div class="mt-2 font-mono text-base font-bold text-emerald-700">&#8377;1,120.00</div>
+              </div>
+              <div class="border border-[#f9922f] bg-white p-3.5">
+                <div class="font-bold">AI Migration</div>
+                <div class="mt-1 font-mono text-[11px] text-[#606060]">Float round(x, 2)</div>
+                <div class="mt-2 font-mono text-base font-bold text-[#ee7501]">&#8377;1,180.00</div>
+              </div>
+            </div>
+            <div class="border-t border-[#dedede] pt-3 flex items-center justify-between text-xs">
+              <span class="text-[#606060]">Random IDs &amp; Timestamps</span>
+              <span class="font-mono font-bold text-[#0d0d0d]">Auto-Ignored (0 False Alarms)</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-6 space-y-8">
+          <div class="space-y-4">
+            <h2 class="font-editorial text-[40px] leading-[1.05] tracking-[-0.02em] text-white sm:text-[56px]">
+              See the business impact of every code migration.
+            </h2>
+            <p class="text-[16px] leading-[1.5] text-[#dedede]">
+              Prevent silent billing leaks, compliance violations, and unhandled null crashes before migrated services reach production.
+            </p>
+            <div class="pt-1">
+              <a href="/demo" class="btn-dark-surface inline-flex h-[48px] items-center justify-center px-6 text-sm font-semibold">
+                Explore Live Workbench
+              </a>
+            </div>
+          </div>
+
+          <div class="border-t border-[#485768] pt-6 space-y-4">
+            <div class="grid grid-cols-2 sm:grid-cols-4 border-b border-[#485768]">
+              <button type="button" data-impact-tab="0" class="impact-tab border-b-2 border-[#f9922f] pb-3 text-left text-xs font-semibold text-white">False-Green Guard</button>
+              <button type="button" data-impact-tab="1" class="impact-tab border-b-2 border-transparent pb-3 text-left text-xs text-[#afbfd3] hover:text-white">Exact Paise Math</button>
+              <button type="button" data-impact-tab="2" class="impact-tab border-b-2 border-transparent pb-3 text-left text-xs text-[#afbfd3] hover:text-white">Cut-off Slabs</button>
+              <button type="button" data-impact-tab="3" class="impact-tab border-b-2 border-transparent pb-3 text-left text-xs text-[#afbfd3] hover:text-white">Audit Receipts</button>
+            </div>
+            <div id="impact-copy">
+              <h3 class="text-[20px] leading-[1.3] text-white">Expose AI tests that pass on broken edge cases</h3>
+              <p class="mt-2 text-sm leading-[1.5] text-[#dedede]">
+                Even when AI-written tests pass 5/5 on normal inputs, BehavLock probes boundaries (&#177;0.01), zero/negative numbers, and null values side-by-side.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SECTION 5: ISOMETRIC CUBE MATRIX RECOGNITION BAND (#ffffff)         -->
+    <!-- =================================================================== -->
+    <section class="relative overflow-hidden bg-white py-16 text-[#0d0d0d] border-b border-[#dedede] lg:py-20">
+      <div class="mx-auto grid max-w-[1280px] grid-cols-1 items-center gap-10 px-5 lg:grid-cols-12 lg:px-10">
+        <div class="lg:col-span-6 space-y-5">
+          <div class="text-[12px] uppercase tracking-[0.05em] text-[#606060]">CLOUD RUN HARDENED ARCHITECTURE</div>
+          <h2 class="font-editorial text-[40px] leading-[1.05] tracking-[-0.02em] text-[#0d0d0d] sm:text-[56px]">
+            Deterministic verification engineered for single-container Cloud Run.
+          </h2>
+          <p class="text-[16px] leading-[1.5] text-[#606060]">
+            No Docker-in-Docker, no KVM, no external Postgres or Redis. Pure timeout-guarded Python worker subprocesses with frozen clocks and seeded RNG.
+          </p>
+          <a href="/demo" class="btn-light-surface inline-flex h-[48px] items-center justify-center px-6 text-sm font-semibold">
+            Launch Live Demo
+          </a>
+        </div>
+
+        <div class="lg:col-span-6 flex justify-center">
+          <svg class="w-full max-w-[500px]" viewBox="0 0 480 300" fill="none">
+            <g stroke="#dedede" stroke-width="1" stroke-dasharray="3 3">
+              <polygon points="80,140 120,118 160,140 120,162" />
+              <polygon points="80,140 120,162 120,206 80,184" />
+              <polygon points="160,140 120,162 120,206 160,184" />
+              <polygon points="160,96 200,74 240,96 200,118" />
+              <polygon points="160,96 200,118 200,162 160,140" />
+              <polygon points="240,96 200,118 200,162 240,140" />
+              <polygon points="160,184 200,162 240,184 200,206" />
+              <polygon points="160,184 200,206 200,250 160,228" />
+              <polygon points="240,184 200,206 200,250 240,228" />
+            </g>
+            <g stroke="#f9922f" stroke-width="1">
+              <polygon points="240,140 280,118 320,140 280,162" />
+              <polygon points="240,140 280,162 280,206 240,184" />
+              <polygon points="320,140 280,162 280,206 320,184" />
+              <circle cx="240" cy="140" r="2.5" fill="#f9922f" />
+              <circle cx="280" cy="118" r="2.5" fill="#f9922f" />
+            </g>
+            <g>
+              <polygon points="320,96 376,65 432,96 376,127" fill="#f9922f" stroke="#0d0d0d" stroke-width="1.5" />
+              <polygon points="320,96 376,127 376,192 320,161" fill="#ee7501" stroke="#0d0d0d" stroke-width="1.5" />
+              <polygon points="432,96 376,127 376,192 432,161" fill="#ffce7f" stroke="#0d0d0d" stroke-width="1.5" />
+              <path d="M362 96L376 88L390 96L376 104L362 96Z" fill="#0d0d0d" />
+            </g>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SECTION 6: PROOF STATS & TESTIMONIAL (#ffffff + #f6f3ea + #ee7501)  -->
+    <!-- =================================================================== -->
+    <section class="bg-white py-16 text-[#0d0d0d] lg:py-24">
+      <div class="mx-auto max-w-[1280px] px-5 lg:px-10 space-y-14">
+        <h2 class="text-center font-editorial text-[42px] leading-[1.05] text-[#0d0d0d] sm:text-[64px]">
+          Proof before you merge
+        </h2>
+
+        <div class="border border-[#dedede]">
+          <div class="grid grid-cols-2 sm:grid-cols-5 border-b border-[#dedede]" role="tablist">
+            <button type="button" data-story="0" class="story-tab border-t-2 border-[#f9922f] py-3.5 text-xs font-bold uppercase tracking-wider text-[#0d0d0d]">GST Billing</button>
+            <button type="button" data-story="1" class="story-tab border-t-2 border-transparent py-3.5 text-xs font-semibold uppercase tracking-wider text-[#606060] hover:text-[#0d0d0d]">TDS Ledger</button>
+            <button type="button" data-story="2" class="story-tab border-t-2 border-transparent py-3.5 text-xs font-semibold uppercase tracking-wider text-[#606060] hover:text-[#0d0d0d]">UPI / NEFT</button>
+            <button type="button" data-story="3" class="story-tab border-t-2 border-transparent py-3.5 text-xs font-semibold uppercase tracking-wider text-[#606060] hover:text-[#0d0d0d]">Gemini AST</button>
+            <button type="button" data-story="4" class="story-tab border-t-2 border-transparent py-3.5 text-xs font-semibold uppercase tracking-wider text-[#606060] hover:text-[#0d0d0d]">SHA-256 Proof</button>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-12">
+            <div class="lg:col-span-5 border-t-4 border-[#7799c3] bg-[#f6f3ea] p-6 sm:p-8 flex flex-col justify-between space-y-6">
+              <div id="story-badge" class="text-xs font-bold uppercase tracking-wider text-[#263A5C]">FINTECH / ERP BILLING</div>
+              <p id="story-summary" class="text-sm leading-relaxed text-[#0d0d0d]">
+                AI migration passed 5/5 happy-path tests, yet silently flipped exact &#8377;1,000 invoices from 12% to 18% GST and swallowed negative quantities.
+              </p>
+            </div>
+            <div class="lg:col-span-7 bg-[#141c25] p-6 sm:p-8 text-white flex flex-col justify-between space-y-4">
+              <div class="font-mono text-[11px] uppercase tracking-wider text-[#f9922f]">BehavLock Equivalence Output</div>
+              <pre id="story-code" class="overflow-x-auto font-mono text-xs leading-relaxed text-[#dedede]">GATE FAILED &mdash; 3 Root-Cause Regressions Caught (42 Edge Cases)
+[1] BOUNDARY_SLAB_MISMATCH: qty=1, unit_price=1000.0 -&gt; &#8377;1,120 vs &#8377;1,180
+[2] ROUNDING_DRIFT:         qty=1, unit_price=10.50  -&gt; &#8377;11.17 vs &#8377;11.18
+[3] SWALLOWED_EXCEPTION:    qty=-1                   -&gt; ValueError vs "ok"</pre>
+              <div>
+                <a href="/demo" class="text-xs font-semibold text-[#f9922f] hover:underline">Run this scenario in the workbench &rarr;</a>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-10 border-t border-[#dedede] pt-12 lg:grid-cols-12">
+          <div class="lg:col-span-5 space-y-6">
+            <div>
+              <div class="font-editorial text-[110px] leading-[0.9] text-[#ee7501] sm:text-[152px]">
+                42<span class="text-[64px] align-top">&times;</span>
+              </div>
+              <div class="mt-3 text-sm font-semibold text-[#0d0d0d]">Adversarial Edge-Case Coverage Per Migration Run</div>
+            </div>
+
+            <div class="grid grid-cols-2 border-t border-[#dedede] pt-6">
+              <div class="pr-6 border-r border-[#dedede]">
+                <div class="font-editorial text-[52px] leading-none tracking-[-0.04em] text-[#0d0d0d]">100%</div>
+                <div class="mt-2 border-t-2 border-[#f9922f] pt-2 text-xs text-[#606060]">Bijective UUID &amp; Timestamp Integrity</div>
+              </div>
+              <div class="pl-6">
+                <div class="font-editorial text-[52px] leading-none tracking-[-0.04em] text-[#0d0d0d]">0</div>
+                <div class="mt-2 border-t-2 border-[#f9922f] pt-2 text-xs text-[#606060]">False Alarms from Dynamic IDs</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-7 flex flex-col justify-between space-y-6 lg:border-l lg:border-[#dedede] lg:pl-10">
+            <p class="text-[22px] leading-[1.4] tracking-[-0.02em] text-[#606060] sm:text-[26px]">
+              &ldquo;Standard AI unit tests passed 5 out of 5 on our migrated billing function. BehavLock immediately exposed sub-rupee rounding drift, an exact &#8377;1,000 slab flip, and a swallowed exception before anything reached production.&rdquo;
+              <span class="font-bold text-[#141c25]">&rdquo;</span>
+            </p>
+            <div class="flex items-center gap-4">
+              <div class="flex h-14 w-14 items-center justify-center bg-[#f9922f] font-editorial text-2xl text-[#0d0d0d]">BL</div>
+              <div class="text-xs">
+                <div class="font-bold text-[#0d0d0d]">BehavLock Verification Standard</div>
+                <div class="text-[#606060]">Built for Google Antigravity &amp; Enterprise Legacy Migrations</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SECTION 7: POINT, CLICK & VERIFY (#000000 + sweeping #f9922f lines) -->
+    <!-- =================================================================== -->
+    <section class="relative overflow-hidden bg-[#000000] py-16 text-white lg:py-24">
+      <svg class="pointer-events-none absolute inset-x-0 top-10 h-[340px] w-full opacity-45" viewBox="0 0 1440 340" fill="none" preserveAspectRatio="none">
+        <path id="connect-arch-1" d="M-20 180 H360 Q430 180 470 130 L520 70 Q560 20 630 20 H810 Q880 20 920 70 L970 130 Q1010 180 1080 180 H1460" stroke="#f9922f" stroke-width="0.8" />
+        <rect id="connect-dot-1" width="9" height="9" fill="#ee7501" />
+      </svg>
+
+      <div class="relative mx-auto max-w-[1280px] px-5 lg:px-10 space-y-12">
+        <div class="mx-auto max-w-[700px] text-center space-y-4">
+          <h2 class="font-editorial text-[42px] leading-[1.05] text-white sm:text-[60px]">
+            Point, click, &amp; verify.
+          </h2>
+          <p class="text-[16px] leading-[1.5] text-[#dedede]">
+            Connect any legacy Python function and AI rewrite with zero external infrastructure. Export a precision Antigravity fix prompt or signed SHA-256 receipt in one click.
+          </p>
+          <a href="/demo" class="inline-block text-sm font-semibold text-[#f9922f] hover:underline">
+            Open Live Workbench &rarr;
+          </a>
+        </div>
+
+        <div class="grid grid-cols-3 sm:grid-cols-7 gap-3 items-center">
+          <div class="border border-[#3c3c3c] bg-[#0d0d0d] p-4 text-center font-mono text-[11px] text-[#606060]">AST</div>
+          <div class="border border-[#3c3c3c] bg-[#0d0d0d] p-4 text-center font-mono text-[11px] text-[#979797]">GEMINI</div>
+          <div class="border border-[#485768] bg-[#141c25] p-4 text-center font-mono text-[11px] text-[#dedede]">SANDBOX</div>
+          <div class="border border-white bg-white p-5 text-center font-sans text-xs font-bold text-[#0d0d0d]">BehavLock</div>
+          <div class="border border-[#485768] bg-[#141c25] p-4 text-center font-mono text-[11px] text-[#dedede]">BIJECTIVE</div>
+          <div class="border border-[#3c3c3c] bg-[#0d0d0d] p-4 text-center font-mono text-[11px] text-[#979797]">COLLAPSE</div>
+          <div class="border border-[#3c3c3c] bg-[#0d0d0d] p-4 text-center font-mono text-[11px] text-[#606060]">SHA-256</div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4 pt-4">
+          <div class="space-y-2.5">
+            <h3 class="border-l-2 border-[#f9922f] pl-3.5 text-[16px] font-semibold leading-[1.1] tracking-[-0.02rem] text-white">
+              Universal Python AST
+            </h3>
+            <p class="text-sm leading-[1.5] text-[#dedede]">
+              Automatically parses function signatures, branches, constants, and exception raises from any legacy module.
+            </p>
+          </div>
+          <div class="space-y-2.5">
+            <h3 class="border-l-2 border-[#f9922f] pl-3.5 text-[16px] font-semibold leading-[1.1] tracking-[-0.02rem] text-white">
+              Instant Subprocess Setup
+            </h3>
+            <p class="text-sm leading-[1.5] text-[#dedede]">
+              Runs legacy and migrated targets side-by-side in 3-second timeout-guarded workers with zero temp files.
+            </p>
+          </div>
+          <div class="space-y-2.5">
+            <h3 class="border-l-2 border-[#f9922f] pl-3.5 text-[16px] font-semibold leading-[1.1] tracking-[-0.02rem] text-white">
+              Bijective Noise Masking
+            </h3>
+            <p class="text-sm leading-[1.5] text-[#dedede]">
+              Validates UUID and ISO timestamp structure and 1:1 uniqueness while preventing false-positive diff alerts.
+            </p>
+          </div>
+          <div class="space-y-2.5">
+            <h3 class="border-l-2 border-[#f9922f] pl-3.5 text-[16px] font-semibold leading-[1.1] tracking-[-0.02rem] text-white">
+              Antigravity Fix Prompts
+            </h3>
+            <p class="text-sm leading-[1.5] text-[#dedede]">
+              Collapses dozens of failures into clean root causes and copies minimal counterexamples straight to your clipboard.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SECTION 8: TRIFECTA ARCHITECTURE (#ffffff + cream/orange cubes)     -->
+    <!-- =================================================================== -->
+    <section id="trifecta" class="bg-white py-16 text-[#0d0d0d] lg:py-24 border-b border-[#dedede]">
+      <div class="mx-auto max-w-[1280px] px-5 lg:px-10 space-y-12">
+        <div class="mx-auto max-w-[700px] text-center space-y-4">
+          <h2 class="font-editorial text-[40px] leading-[1.05] text-[#0d0d0d] sm:text-[56px]">
+            A trifecta of AST, Gemini AI, and deterministic sandboxes
+          </h2>
+          <p class="text-[16px] leading-[1.5] text-[#606060]">
+            Static code parsing, structured Gemini invariant mining, and isolated dual-execution work together as one verifiable gate.
+          </p>
+          <a href="/demo" class="btn-light-surface inline-flex h-[48px] items-center justify-center px-6 text-sm font-semibold">
+            Run the Gate
+          </a>
+        </div>
+
+        <div class="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
+          <div class="lg:col-span-4 space-y-8 lg:text-right">
+            <div class="border-b border-[#dedede] pb-6">
+              <h3 class="text-[22px] text-[#000000]">Trustworthy Business Rules</h3>
+              <p class="mt-2 text-sm text-[#606060]">Extracts exact slab thresholds, paise rounding rules, and required exceptions via Gemini 2.5 Flash.</p>
+            </div>
+            <div>
+              <h3 class="text-[22px] text-[#000000]">Autonomous Edge Probing</h3>
+              <p class="mt-2 text-sm text-[#606060]">Deterministically perturbs every boundary (&#177;0.01, 0, -1, None, empty strings) to expose silent drift.</p>
+            </div>
+          </div>
+
+          <div class="lg:col-span-4 flex flex-col items-center justify-center py-4">
+            <div class="h-8 w-[1px] bg-[#f9922f]"></div>
+            <svg class="w-48 h-48" viewBox="0 0 200 200" fill="none">
+              <g stroke="#f9922f" stroke-width="1.4">
+                <polygon points="100,26 144,50 100,74 56,50" fill="#f6f3ea" />
+                <polygon points="56,50 100,74 100,124 56,100" fill="#fbf8f1" />
+                <polygon points="144,50 100,74 100,124 144,100" fill="#edeae1" />
+                <polygon points="56,100 100,124 56,148 12,124" fill="#f6f3ea" />
+                <polygon points="144,100 188,124 144,148 100,124" fill="#f6f3ea" />
+                <polygon points="100,124 144,148 100,172 56,148" fill="#f9922f" stroke="#0d0d0d" />
+              </g>
+            </svg>
+            <div class="h-8 w-[1px] bg-[#d7d4cb]"></div>
+          </div>
+
+          <div class="lg:col-span-4 space-y-8">
+            <div class="border-b border-[#dedede] pb-6">
+              <h3 class="text-[22px] text-[#000000]">Isolated Dual Execution</h3>
+              <p class="mt-2 text-sm text-[#606060]">Executes legacy and migrated implementations concurrently in fresh subprocesses with frozen clocks.</p>
+            </div>
+            <div>
+              <h3 class="text-[22px] text-[#000000]">Root-Cause Collapse</h3>
+              <p class="mt-2 text-sm text-[#606060]">Groups 42 raw diffs into clear root-cause clusters paired with minimal failing counterexamples.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SECTION 9: EXPLORE BY DOMAIN CAROUSEL + RULER TICK DIVIDER (#ffffff)-->
+    <!-- =================================================================== -->
+    <section id="scenarios" class="bg-white py-16 text-[#0d0d0d]">
+      <div class="mx-auto max-w-[1280px] px-5 lg:px-10 space-y-8">
+        <div class="flex items-center justify-between gap-4">
+          <h2 class="font-editorial text-[40px] leading-[1.05] text-[#0d0d0d] sm:text-[56px]">
+            Explore by domain
+          </h2>
+          <div class="flex items-center gap-2">
+            <button id="domain-prev" type="button" aria-label="Previous domain" class="btn-light-surface flex h-[56px] w-[56px] items-center justify-center text-lg">&larr;</button>
+            <button id="domain-next" type="button" aria-label="Next domain" class="btn-light-surface flex h-[56px] w-[56px] items-center justify-center text-lg">&rarr;</button>
+          </div>
+        </div>
+
+        <div id="domain-cards" class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <!-- Card 1: B2B GST & Discount Engine -->
+          <a href="/demo?case=gst_billing" data-domain-idx="0"
+            class="domain-card group relative flex h-[300px] flex-col justify-end overflow-hidden border border-[#dedede] bg-[#141c25] p-5 transition hover:border-[#0d0d0d]">
+            <svg class="pointer-events-none absolute inset-x-0 top-0 h-[200px] w-full" viewBox="0 0 300 200" fill="none">
+              <path d="M0 40 H300 M0 80 H300 M0 120 H300 M0 160 H300" stroke="#2c3947" stroke-width="0.7" />
+              <path d="M60 0 V200 M120 0 V200 M180 0 V200 M240 0 V200" stroke="#2c3947" stroke-width="0.7" />
+              <!-- Tax slab step function (12% <= 1000 -> 18% > 1000) -->
+              <path d="M24 142 H148 V64 H276" stroke="#afbfd3" stroke-width="1.5" />
+              <path d="M148 164 V40" stroke="#f9922f" stroke-width="1" stroke-dasharray="3 3" />
+              <!-- Invoice ledger bars -->
+              <rect x="34" y="96" width="84" height="28" fill="#1f2832" stroke="#485768" stroke-width="1" />
+              <text x="44" y="114" fill="#afbfd3" font-family="JetBrains Mono, monospace" font-size="10">12% &lt;= &#8377;1,000</text>
+              <rect x="172" y="34" width="96" height="22" fill="#1f2832" stroke="#f9922f" stroke-width="1" />
+              <text x="180" y="49" fill="#f9922f" font-family="JetBrains Mono, monospace" font-size="10">18% &gt; &#8377;1,000</text>
+              <!-- Glowing boundary node -->
+              <rect x="142" y="98" width="12" height="12" fill="#f9922f" stroke="#0d0d0d" stroke-width="1" />
+            </svg>
+            <div class="absolute inset-0 bg-gradient-to-t from-[#0d0d0d]/80 via-transparent to-transparent"></div>
+            <div class="relative flex min-h-[80px] flex-col justify-center bg-white p-4">
+              <div class="font-mono text-[10px] uppercase tracking-wider text-[#606060]">FinTech / ERP</div>
+              <div class="mt-1 text-[13.5px] font-bold leading-snug text-[#0d0d0d] group-hover:text-[#ee7501] whitespace-nowrap">B2B GST &amp; Discount Engine &rarr;</div>
+            </div>
+          </a>
+
+          <!-- Card 2: TDS Threshold & PAN Ledger -->
+          <a href="/demo?case=tds_ledger" data-domain-idx="1"
+            class="domain-card group relative flex h-[300px] flex-col justify-end overflow-hidden border border-[#dedede] bg-[#1a1a1a] p-5 transition hover:border-[#0d0d0d]">
+            <svg class="pointer-events-none absolute inset-x-0 top-0 h-[200px] w-full" viewBox="0 0 300 200" fill="none">
+              <path d="M0 40 H300 M0 80 H300 M0 120 H300 M0 160 H300" stroke="#2c2c2c" stroke-width="0.7" />
+              <!-- PAN validation branching circuit -->
+              <path d="M24 100 H108 L148 60 H264" stroke="#979797" stroke-width="1.3" />
+              <path d="M108 100 L148 140 H264" stroke="#f9922f" stroke-width="1.3" />
+              <!-- PAN Card wireframe -->
+              <rect x="26" y="42" width="76" height="44" fill="#262626" stroke="#606060" stroke-width="1" />
+              <rect x="34" y="52" width="38" height="4" fill="#979797" />
+              <rect x="34" y="62" width="54" height="4" fill="#606060" />
+              <text x="34" y="79" fill="#dedede" font-family="JetBrains Mono, monospace" font-size="8.5">ABCDE1234F</text>
+              <!-- Branches -->
+              <rect x="170" y="45" width="94" height="24" fill="#262626" stroke="#606060" stroke-width="1" />
+              <text x="178" y="61" fill="#dedede" font-family="JetBrains Mono, monospace" font-size="9.5">VALID: 10%</text>
+              <rect x="170" y="126" width="94" height="24" fill="#262626" stroke="#f9922f" stroke-width="1" />
+              <text x="178" y="142" fill="#f9922f" font-family="JetBrains Mono, monospace" font-size="9.5">206AA: 20%</text>
+              <rect x="103" y="95" width="10" height="10" fill="#f9922f" />
+            </svg>
+            <div class="absolute inset-0 bg-gradient-to-t from-[#0d0d0d]/85 via-transparent to-transparent"></div>
+            <div class="relative flex min-h-[80px] flex-col justify-center bg-white p-4">
+              <div class="font-mono text-[10px] uppercase tracking-wider text-[#606060]">Tax Compliance</div>
+              <div class="mt-1 text-[13.5px] font-bold leading-snug text-[#0d0d0d] group-hover:text-[#ee7501] whitespace-nowrap">TDS Threshold &amp; PAN Ledger &rarr;</div>
+            </div>
+          </a>
+
+          <!-- Card 3: UPI / NEFT Settlement Engine -->
+          <a href="/demo?case=upi_settlement" data-domain-idx="2"
+            class="domain-card group relative flex h-[300px] flex-col justify-end overflow-hidden border border-[#dedede] bg-[#0f1722] p-5 transition hover:border-[#0d0d0d]">
+            <svg class="pointer-events-none absolute inset-x-0 top-0 h-[200px] w-full" viewBox="0 0 300 200" fill="none">
+              <path d="M0 50 H300 M0 100 H300 M0 150 H300" stroke="#1f2d3d" stroke-width="0.8" />
+              <!-- Settlement timeline + 18:00 IST cutoff marker -->
+              <line x1="168" y1="24" x2="168" y2="176" stroke="#f9922f" stroke-width="1.2" stroke-dasharray="4 3" />
+              <rect x="134" y="22" width="68" height="20" fill="#141c25" stroke="#f9922f" stroke-width="1" />
+              <text x="142" y="35" fill="#f9922f" font-family="JetBrains Mono, monospace" font-size="9.5">18:00 IST</text>
+              <!-- T+0 / T+1 settlement bars -->
+              <rect x="26" y="64" width="128" height="26" fill="#1f2832" stroke="#7799c3" stroke-width="1" />
+              <text x="36" y="81" fill="#dedede" font-family="JetBrains Mono, monospace" font-size="10">UPI / NEFT &rarr; T+0</text>
+              <rect x="182" y="116" width="94" height="26" fill="#1f2832" stroke="#f9922f" stroke-width="1" />
+              <text x="192" y="133" fill="#f9922f" font-family="JetBrains Mono, monospace" font-size="10">CUTOFF &rarr; T+1</text>
+              <!-- Payment rail nodes -->
+              <rect x="163" y="72" width="10" height="10" fill="#7799c3" />
+              <rect x="163" y="124" width="10" height="10" fill="#f9922f" />
+            </svg>
+            <div class="absolute inset-0 bg-gradient-to-t from-[#0d0d0d]/85 via-transparent to-transparent"></div>
+            <div class="relative flex min-h-[80px] flex-col justify-center bg-white p-4">
+              <div class="font-mono text-[10px] uppercase tracking-wider text-[#606060]">Payments / Banking</div>
+              <div class="mt-1 text-[13.5px] font-bold leading-snug text-[#0d0d0d] group-hover:text-[#ee7501] whitespace-nowrap">UPI / NEFT Settlement &rarr;</div>
+            </div>
+          </a>
+
+          <!-- Card 4: Custom Python Migration -->
+          <a href="/demo?case=custom" data-domain-idx="3"
+            class="domain-card group relative flex h-[300px] flex-col justify-end overflow-hidden border border-[#dedede] bg-[#263242] p-5 transition hover:border-[#0d0d0d]">
+            <svg class="pointer-events-none absolute inset-x-0 top-0 h-[200px] w-full" viewBox="0 0 300 200" fill="none">
+              <path d="M0 40 H300 M0 80 H300 M0 120 H300 M0 160 H300" stroke="#364659" stroke-width="0.7" />
+              <!-- Mirrored AST trees feeding into equivalence gate -->
+              <path d="M68 48 V78 H110 M68 78 H34 V108 M110 78 V108" stroke="#afbfd3" stroke-width="1.2" />
+              <path d="M232 48 V78 H266 V108 M232 78 H190 V108" stroke="#afbfd3" stroke-width="1.2" />
+              <path d="M68 118 V142 H232 V118" stroke="#f9922f" stroke-width="1.2" />
+              <!-- AST nodes -->
+              <rect x="62" y="42" width="12" height="12" fill="#afbfd3" />
+              <rect x="28" y="108" width="12" height="12" fill="#141c25" stroke="#afbfd3" stroke-width="1" />
+              <rect x="104" y="108" width="12" height="12" fill="#141c25" stroke="#afbfd3" stroke-width="1" />
+              <rect x="226" y="42" width="12" height="12" fill="#afbfd3" />
+              <rect x="184" y="108" width="12" height="12" fill="#141c25" stroke="#afbfd3" stroke-width="1" />
+              <rect x="260" y="108" width="12" height="12" fill="#141c25" stroke="#afbfd3" stroke-width="1" />
+              <!-- Center Equivalence Seal -->
+              <rect x="122" y="128" width="56" height="28" fill="#141c25" stroke="#f9922f" stroke-width="1.2" />
+              <text x="131" y="146" fill="#f9922f" font-family="JetBrains Mono, monospace" font-size="9.5">AST ==</text>
+            </svg>
+            <div class="absolute inset-0 bg-gradient-to-t from-[#0d0d0d]/80 via-transparent to-transparent"></div>
+            <div class="relative flex min-h-[80px] flex-col justify-center bg-white p-4">
+              <div class="font-mono text-[10px] uppercase tracking-wider text-[#606060]">Custom Migration</div>
+              <div class="mt-1 text-[13.5px] font-bold leading-snug text-[#0d0d0d] group-hover:text-[#ee7501] whitespace-nowrap">Paste Custom Python Code &rarr;</div>
+            </div>
+          </a>
+        </div>
+
+        <div class="relative pt-6">
+          <div id="domain-ruler-marker" class="absolute top-3 h-2.5 w-2.5 rotate-45 bg-[#f9922f] transition-all duration-300" style="left: 0%;"></div>
+          <div class="ruler-ticks w-full border-b border-[#dedede]"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SECTION 10: STICKY SPLIT ENGINEERING NOTES (#ffffff)                -->
+    <!-- =================================================================== -->
+    <section id="resources" class="bg-white py-16 text-[#0d0d0d]">
+      <div class="mx-auto grid max-w-[1280px] grid-cols-1 gap-10 px-5 lg:grid-cols-12 lg:px-10">
+        <div class="lg:col-span-5 lg:border-r lg:border-[#dedede] lg:pr-10">
+          <div class="lg:sticky lg:top-24 space-y-5">
+            <h2 class="font-editorial text-[40px] leading-[1.08] text-[#0d0d0d] sm:text-[56px]">
+              Learn how BehavLock catches silent AI bugs
+            </h2>
+            <a href="/demo" class="btn-light-surface inline-flex h-[48px] items-center justify-center px-6 text-sm font-semibold">
+              Open Live Workbench &nearr;
+            </a>
+          </div>
+        </div>
+
+        <div class="lg:col-span-7 divide-y divide-[#dedede]">
+          <article class="pb-8 space-y-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="bg-[#edeae1] px-3 py-1.5 text-[11px] font-semibold uppercase text-[#000000]">FALSE GREEN</span>
+              <span class="text-[11px] uppercase tracking-wider text-[#606060]">STEP 1 &bull; CHARACTERIZATION BIAS</span>
+            </div>
+            <h3 class="font-editorial text-[28px] leading-[1.1] text-[#0d0d0d]">
+              Why 5/5 passing AI unit tests still ship broken tax slabs
+            </h3>
+            <p class="text-sm leading-relaxed text-[#606060]">
+              LLMs generate unit tests around typical happy-path numbers (qty=2, price=200), missing boundary conditions like subtotal == 1000.00 where &gt;= vs &gt; flips GST from 12% to 18%.
+            </p>
+          </article>
+
+          <article class="py-8 space-y-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="bg-[#edeae1] px-3 py-1.5 text-[11px] font-semibold uppercase text-[#000000]">ROUNDING</span>
+              <span class="text-[11px] uppercase tracking-wider text-[#606060]">STEP 2 &bull; PAISE VS FLOAT</span>
+            </div>
+            <h3 class="font-editorial text-[28px] leading-[1.1] text-[#0d0d0d]">
+              Catching IEEE-754 banker&rsquo;s rounding drift in migrated finance engines
+            </h3>
+            <p class="text-sm leading-relaxed text-[#606060]">
+              Replacing integer-paise ROUND_HALF_UP logic with Python round(val, 2) causes silent sub-rupee discrepancies across fractional discounts and TDS deductions.
+            </p>
+          </article>
+
+          <article class="pt-8 space-y-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="bg-[#edeae1] px-3 py-1.5 text-[11px] font-semibold uppercase text-[#000000]">BIJECTION</span>
+              <span class="text-[11px] uppercase tracking-wider text-[#606060]">STEP 3 &bull; ZERO FALSE ALARMS</span>
+            </div>
+            <h3 class="font-editorial text-[28px] leading-[1.1] text-[#0d0d0d]">
+              Ignoring dynamic UUIDs and timestamps without ignoring swapped IDs
+            </h3>
+            <p class="text-sm leading-relaxed text-[#606060]">
+              BehavLock verifies valid UUID/ISO-8601 format and strict 1:1 bijection across all 42 runs so hardcoded IDs fail immediately while genuine fresh IDs pass cleanly.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SECTION 11: PRE-FOOTER CTA (#141c25 Sky-80 + animated <canvas> bars)-->
+    <!-- =================================================================== -->
+    <section class="relative overflow-hidden bg-[#141c25] pt-20 pb-28 text-center text-white">
+      <div class="relative z-10 mx-auto max-w-[780px] px-5 space-y-5">
+        <h2 class="font-editorial text-[42px] leading-[1.05] text-white sm:text-[64px]">
+          Stop trusting blind rewrites. Start proving them.
+        </h2>
+        <p class="mx-auto max-w-[560px] text-[16px] leading-[1.5] text-[#dedede]">
+          Open the interactive BehavLock workbench to run AI tests, extract rules with Gemini, and inspect a signed 42/42 pass.
+        </p>
+        <div class="pt-2">
+          <a href="/demo" class="btn-dark-surface inline-flex h-[54px] items-center justify-center px-7 text-[16px] font-semibold">
+            Launch Live Demo
+          </a>
+        </div>
+        <div class="pt-4 text-xs uppercase tracking-[0.06em] text-[#afbfd3]">
+          Single-Container Python 3.11 &bull; FastAPI &bull; Gemini 2.5 Flash
+        </div>
+      </div>
+
+      <canvas id="prefooter-canvas" class="pointer-events-none absolute bottom-0 left-0 h-[110px] w-full"></canvas>
+    </section>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- SECTION 12: FOOTER (#000000, #ee7501 highlight, square buttons, mark) -->
+  <!-- ===================================================================== -->
+  <footer class="bg-[#000000] pt-16 text-white overflow-hidden">
+    <div class="mx-auto max-w-[1440px] px-5 lg:px-10">
+      <div class="grid grid-cols-1 gap-12 lg:grid-cols-12">
+        <div class="lg:col-span-5 space-y-8">
+          <div class="flex items-center gap-2.5">
+            <svg class="h-6 w-6 text-white" viewBox="0 0 32 32" fill="none">
+              <path d="M5 26L11 6H15L9 26H5Z" fill="currentColor" />
+              <path d="M12 26L18 6H22L16 26H12Z" fill="currentColor" />
+              <path d="M19 26L25 6H29L23 26H19Z" fill="#f9922f" />
+            </svg>
+            <span class="text-lg font-semibold">BehavLock</span>
+          </div>
+
+          <h2 class="font-editorial text-[36px] leading-none tracking-[-0.10rem] sm:text-[48px]">
+            Migration to <span class="text-[#ee7501] block">Verified Equivalence</span>
+          </h2>
+
+          <div class="flex items-center gap-2">
+            <a href="/demo" class="flex h-[44px] w-[44px] items-center justify-center bg-white text-xs font-bold text-[#0d0d0d] hover:bg-[#f9922f]">UI</a>
+            <a href="/health" target="_blank" class="flex h-[44px] w-[44px] items-center justify-center bg-white text-xs font-bold text-[#0d0d0d] hover:bg-[#f9922f]">OK</a>
+            <a href="/api/fixtures" target="_blank" class="flex h-[44px] w-[44px] items-center justify-center bg-white text-xs font-bold text-[#0d0d0d] hover:bg-[#f9922f]">FX</a>
+            <a href="#trifecta" class="flex h-[44px] w-[44px] items-center justify-center bg-white text-xs font-bold text-[#0d0d0d] hover:bg-[#f9922f]">DOC</a>
+          </div>
+
+          <div class="space-y-2.5">
+            <div class="text-xs text-[#afbfd3]">Powered by structured AI &amp; deterministic sandboxes</div>
+            <div class="flex items-center gap-2">
+              <span class="flex h-[44px] w-[44px] items-center justify-center bg-white/[0.05] font-mono text-[10px] text-white">GEM</span>
+              <span class="flex h-[44px] w-[44px] items-center justify-center bg-white/[0.05] font-mono text-[10px] text-white">AST</span>
+              <span class="flex h-[44px] w-[44px] items-center justify-center bg-white/[0.05] font-mono text-[10px] text-white">PY311</span>
+              <span class="flex h-[44px] w-[44px] items-center justify-center bg-white/[0.05] font-mono text-[10px] text-white">RUN</span>
+              <span class="flex h-[44px] w-[44px] items-center justify-center bg-white/[0.05] font-mono text-[10px] text-white">SHA</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-7 lg:border-l lg:border-[#3c3c3c] lg:pl-10 grid grid-cols-2 gap-8 sm:grid-cols-3">
+          <div class="space-y-3">
+            <div class="border-b border-[#3c3c3c] pb-2 text-[12px] font-semibold uppercase tracking-[-0.015rem] text-white">Platform</div>
+            <ul class="space-y-2 text-[14px] text-white/60">
+              <li><a href="/demo" class="hover:text-white">False-Green Runner</a></li>
+              <li><a href="/demo" class="hover:text-white">Gemini Rule Miner</a></li>
+              <li><a href="/demo" class="hover:text-white">Dual Subprocess Sandbox</a></li>
+              <li><a href="/demo" class="hover:text-white">Bijective Normalizer</a></li>
+            </ul>
+          </div>
+          <div class="space-y-3">
+            <div class="border-b border-[#3c3c3c] pb-2 text-[12px] font-semibold uppercase tracking-[-0.015rem] text-white">Scenarios</div>
+            <ul class="space-y-2 text-[14px] text-white/60">
+              <li><a href="/demo?case=gst_billing" class="hover:text-white">GST Billing Engine</a></li>
+              <li><a href="/demo?case=tds_ledger" class="hover:text-white">TDS PAN Ledger</a></li>
+              <li><a href="/demo?case=upi_settlement" class="hover:text-white">UPI Settlement</a></li>
+              <li><a href="/demo?case=custom" class="hover:text-white">Custom Python</a></li>
+            </ul>
+          </div>
+          <div class="space-y-3">
+            <div class="border-b border-[#3c3c3c] pb-2 text-[12px] font-semibold uppercase tracking-[-0.015rem] text-white">Endpoints</div>
+            <ul class="space-y-2 font-mono text-[12px] text-white/60">
+              <li><a href="/health" target="_blank" class="hover:text-white">GET /health</a></li>
+              <li><a href="/api/fixtures" target="_blank" class="hover:text-white">GET /api/fixtures</a></li>
+              <li><a href="/demo" class="hover:text-white">GET /demo</a></li>
+              <li><span>POST /api/mine-invariants</span></li>
+              <li><span>POST /api/run-gate</span></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-14 flex flex-wrap items-center justify-between gap-4 border-y border-[#3c3c3c] py-5 text-xs text-white/60">
+        <div class="flex gap-6">
+          <a href="/demo" class="hover:text-white">Live Workbench</a>
+          <a href="#trifecta" class="hover:text-white">Architecture</a>
+          <a href="#resources" class="hover:text-white">Docs</a>
+        </div>
+        <div>Built for Google Antigravity &amp; Cloud Run</div>
+        <div>2026 &copy; BehavLock. Behavioral-Equivalence Gate.</div>
+      </div>
+
+      <div class="select-none pt-4 text-center font-sans text-[15vw] font-bold leading-[0.82] tracking-[-0.04em] text-[#1c1c1c]">
+        BehavLock
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const el = (id) => document.getElementById(id);
+
+    // Hero tabs + 8s auto-advance progress bar
+    let currentHeroTab = 0;
+    let heroTabTimer = null;
+
+    function setHeroTab(idx) {
+      currentHeroTab = Number(idx);
+      document.querySelectorAll(".hero-tab").forEach((b, i) => {
+        const active = i === currentHeroTab;
+        b.className = active
+          ? "hero-tab relative flex items-center justify-center gap-2.5 py-4 text-xs font-semibold text-white sm:text-sm"
+          : "hero-tab relative flex items-center justify-center gap-2.5 py-4 text-xs font-medium text-[#979797] transition hover:text-white sm:text-sm";
+        b.querySelector("span").className = active ? "h-2 w-2 bg-[#f9922f]" : "h-2 w-2 bg-[#485768]";
+        const line = b.querySelector(".hero-tab-line");
+        line.classList.remove("hero-tab-bar-active");
+        line.style.width = "0%";
+        if (active) {
+          void line.offsetWidth;
+          line.classList.add("hero-tab-bar-active");
+        }
+      });
+      document.querySelectorAll(".hero-stage").forEach((s, i) => {
+        const show = i === currentHeroTab;
+        s.classList.toggle("hidden", !show);
+        s.classList.toggle("grid", show);
+      });
+      clearTimeout(heroTabTimer);
+      heroTabTimer = setTimeout(() => setHeroTab((currentHeroTab + 1) % 3), 8000);
+    }
+
+    document.querySelectorAll(".hero-tab").forEach((btn) => {
+      btn.addEventListener("click", () => setHeroTab(btn.dataset.heroTab));
+    });
+
+    // Astra numbered platform tabs (01 / 02 / 03)
+    const astraTabsData = [
+      {
+        title: "Move Faster from AI Rewrite to Safe Merge",
+        desc: "AI-generated unit tests pass 5/5 on average orders while missing exact ₹1,000 GST boundary flips and sub-rupee rounding drift. BehavLock catches them in seconds.",
+        bgClass: "lg:col-span-7 grid-texture-orange p-8 sm:p-10 flex items-center justify-center min-h-[340px]",
+        cardHtml: `
+          <div class="flex items-center justify-between border-b border-[#dedede] pb-3">
+            <span class="text-xs font-bold uppercase tracking-wider text-[#0d0d0d]">Slab Boundary Inspection</span>
+            <span class="bg-[#edeae1] px-2.5 py-0.5 font-mono text-[11px] font-bold text-[#0d0d0d]">FAIL</span>
+          </div>
+          <div class="space-y-2 text-xs">
+            <div class="flex justify-between font-mono bg-[#fbf8f1] p-2.5 border border-[#dedede]">
+              <span>Input</span><span class="font-bold">qty=1, unit_price=1000.0</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2 font-mono">
+              <div class="border border-emerald-700 bg-emerald-50 p-2.5 text-emerald-950">Old: 12% GST (&#8377;1,120)</div>
+              <div class="border border-[#ee7501] bg-rose-50 p-2.5 text-rose-950">New: 18% GST (&#8377;1,180)</div>
+            </div>
+          </div>
+          <div class="pt-1 flex justify-end">
+            <a href="/demo" class="text-xs font-bold text-[#0d0d0d] underline decoration-[#f9922f] underline-offset-4 hover:text-[#ee7501]">Inspect Live in Workbench &rarr;</a>
+          </div>`
+      },
+      {
+        title: "Decide Smarter with Gemini Business Rule Mining",
+        desc: "Gemini 2.5 Flash reads Python AST branches and sample execution traces to uncover slab thresholds, null fallbacks, and required ValueError contracts automatically.",
+        bgClass: "lg:col-span-7 grid-texture-sky p-8 sm:p-10 flex items-center justify-center min-h-[340px]",
+        cardHtml: `
+          <div class="flex items-center justify-between border-b border-[#dedede] pb-3">
+            <span class="text-xs font-bold uppercase tracking-wider text-[#0d0d0d]">Gemini 2.5 Flash Schema</span>
+            <span class="bg-[#edeae1] px-2.5 py-0.5 font-mono text-[11px] font-bold text-[#0d0d0d]">42 CASES</span>
+          </div>
+          <div class="space-y-2 text-xs">
+            <div class="border-l-2 border-[#f9922f] bg-[#fbf8f1] p-2.5"><strong>Rule 1:</strong> Keep exact integer-paise ROUND_HALF_UP precision</div>
+            <div class="border-l-2 border-[#7799c3] bg-[#fbf8f1] p-2.5"><strong>Rule 2:</strong> 18% GST applies strictly above &#8377;1,000.00</div>
+            <div class="border-l-2 border-[#0d0d0d] bg-[#fbf8f1] p-2.5"><strong>Rule 3:</strong> Reject qty &lt;= 0 with ValueError</div>
+          </div>
+          <div class="pt-1 flex justify-end">
+            <a href="/demo" class="text-xs font-bold text-[#0d0d0d] underline decoration-[#f9922f] underline-offset-4 hover:text-[#ee7501]">Extract Rules Live &rarr;</a>
+          </div>`
+      },
+      {
+        title: "Make Every Migration Proof Verifiable",
+        desc: "Collapse dozens of raw failures into clean root causes, copy a ready-to-paste Antigravity fix prompt, and export a SHA-256 cryptographic audit receipt.",
+        bgClass: "lg:col-span-7 grid-texture-navy p-8 sm:p-10 flex items-center justify-center min-h-[340px]",
+        cardHtml: `
+          <div class="flex items-center justify-between border-b border-[#dedede] pb-3">
+            <span class="text-xs font-bold uppercase tracking-wider text-[#0d0d0d]">Equivalence Gate Passed</span>
+            <span class="bg-emerald-700 px-2.5 py-0.5 font-mono text-[11px] font-bold text-white">42/42 PASS</span>
+          </div>
+          <div class="space-y-2 font-mono text-[11px]">
+            <div class="flex justify-between bg-[#fbf8f1] p-2 border border-[#dedede]"><span>Volatile IDs</span><span class="text-emerald-700 font-bold">1:1 Bijective Match</span></div>
+            <div class="flex justify-between bg-[#fbf8f1] p-2 border border-[#dedede]"><span>Receipt SHA-256</span><span class="text-[#0d0d0d]">ffdb9fc7b979...</span></div>
+          </div>
+          <div class="pt-1 flex justify-end">
+            <a href="/demo" class="text-xs font-bold text-[#0d0d0d] underline decoration-[#f9922f] underline-offset-4 hover:text-[#ee7501]">Run Verified Fix &rarr;</a>
+          </div>`
+      }
+    ];
+    document.querySelectorAll(".astra-tab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const idx = Number(btn.dataset.astraTab);
+        document.querySelectorAll(".astra-tab").forEach((b, i) => {
+          b.className = i === idx
+            ? "astra-tab border-b-2 border-[#f9922f] px-1 py-4 mr-8 text-sm font-semibold text-[#0d0d0d]"
+            : "astra-tab border-b-2 border-transparent px-1 py-4 mr-8 text-sm font-medium text-[#606060] hover:text-[#0d0d0d]";
+        });
+        const d = astraTabsData[idx];
+        el("astra-title").textContent = d.title;
+        el("astra-desc").textContent = d.desc;
+        el("astra-visual-bg").className = d.bgClass;
+        el("astra-visual-card").innerHTML = d.cardHtml;
+      });
+    });
+
+    // Impact tabs
+    const impactData = [
+      { title: "Expose AI tests that pass on broken edge cases", desc: "Even when AI-written tests pass 5/5 on normal inputs, BehavLock probes boundaries (±0.01), zero/negative numbers, and null values side-by-side." },
+      { title: "Catch IEEE-754 float drift against integer-paise math", desc: "Identifies 1-paisa banker's rounding divergences that silently accumulate across thousands of B2B invoices or TDS deductions." },
+      { title: "Verify >= vs > and off-by-one time window slabs", desc: "Generates exact boundary inputs around GST slabs (₹1,000), UPI fees (₹2,000), TDS thresholds (₹30,000), and NEFT cut-offs (18:00 IST)." },
+      { title: "Generate cryptographic SHA-256 audit proof receipts", desc: "Hashes legacy code, migrated code, rules, and all 42 edge cases into a downloadable verification receipt for compliance reviews." },
+    ];
+    document.querySelectorAll(".impact-tab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const idx = Number(btn.dataset.impactTab);
+        document.querySelectorAll(".impact-tab").forEach((b, i) => {
+          b.className = i === idx
+            ? "impact-tab border-b-2 border-[#f9922f] pb-3 text-left text-xs font-semibold text-white"
+            : "impact-tab border-b-2 border-transparent pb-3 text-left text-xs text-[#afbfd3] hover:text-white";
+        });
+        const d = impactData[idx];
+        el("impact-copy").innerHTML = `<h3 class="text-[20px] leading-[1.3] text-white">${d.title}</h3><p class="mt-2 text-sm leading-[1.5] text-[#dedede]">${d.desc}</p>`;
+      });
+    });
+
+    // Story tabs
+    const stories = [
+      { badge: "FINTECH / ERP BILLING", summary: "AI migration passed 5/5 happy-path tests, yet silently flipped exact ₹1,000 invoices from 12% to 18% GST and swallowed negative quantities.", code: 'GATE FAILED — 3 Root-Cause Regressions Caught (42 Edge Cases)\n[1] BOUNDARY_SLAB_MISMATCH: qty=1, unit_price=1000.0 -> ₹1,120 vs ₹1,180\n[2] ROUNDING_DRIFT:         qty=1, unit_price=10.50  -> ₹11.17 vs ₹11.18\n[3] SWALLOWED_EXCEPTION:    qty=-1                   -> ValueError vs "ok"' },
+      { badge: "TAX COMPLIANCE / TDS", summary: "Migrated TDS ledger dropped the 20% Section 206AA fallback when PAN was missing and crashed with AttributeError on pan=None.", code: 'GATE FAILED — 3 Root-Cause Regressions Caught (42 Edge Cases)\n[1] UNEXPECTED_EXCEPTION:   pan=None                 -> 20% TDS vs AttributeError\n[2] BOUNDARY_SLAB_MISMATCH: pan=""                   -> 20% TDS vs 10% TDS\n[3] ROUNDING_DRIFT:         amount=30000.35          -> ₹3,000.04 vs ₹3,000.03' },
+      { badge: "PAYMENTS / BANKING RAILS", summary: "Migrated UPI/NEFT calculator shifted the 18:00 IST settlement cut-off by one hour and skipped zero-amount validation.", code: 'GATE FAILED — 2 Root-Cause Regressions Caught (42 Edge Cases)\n[1] SWALLOWED_EXCEPTION:    amount=0                 -> ValueError vs SKIPPED\n[2] BOUNDARY_SLAB_MISMATCH: channel="NEFT", hour=18  -> T+1 vs T+0' },
+      { badge: "GEMINI 2.5 FLASH + AST", summary: "Extracts AST branch conditions, exception raises, and monetary thresholds into strict Pydantic schemas and boundary perturbations.", code: 'MINED INVARIANTS: 4 Rules Extracted\nVOLATILE FIELDS:  ["invoice_uuid", "generated_at"]\nCORPUS GENERATED: 42 Adversarial Boundary & Rounding Payloads' },
+      { badge: "SHA-256 EQUIVALENCE RECEIPT", summary: "Cryptographically binds legacy source, fixed migration, extracted business rules, and test corpus into a verifiable JSON proof.", code: 'GATE PASSED — 42/42 Edge Cases Verified\nVOLATILE MATCH: invoice_uuid, generated_at (1:1 Bijective Match)\nRECEIPT SHA256: ffdb9fc7b979...' },
+    ];
+    document.querySelectorAll(".story-tab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const idx = Number(btn.dataset.story);
+        document.querySelectorAll(".story-tab").forEach((b, i) => {
+          b.className = i === idx
+            ? "story-tab border-t-2 border-[#f9922f] py-3.5 text-xs font-bold uppercase tracking-wider text-[#0d0d0d]"
+            : "story-tab border-t-2 border-transparent py-3.5 text-xs font-semibold uppercase tracking-wider text-[#606060] hover:text-[#0d0d0d]";
+        });
+        el("story-badge").textContent = stories[idx].badge;
+        el("story-summary").textContent = stories[idx].summary;
+        el("story-code").textContent = stories[idx].code;
+      });
+    });
+
+    el("close-banner").addEventListener("click", () => {
+      el("announcement-bar").classList.add("hidden");
+    });
+
+    // Domain carousel arrows + ruler diamond indicator
+    let activeDomainIdx = 0;
+    function highlightDomainCard(idx) {
+      activeDomainIdx = (idx + 4) % 4;
+      document.querySelectorAll(".domain-card").forEach((card, i) => {
+        card.classList.toggle("ring-2", i === activeDomainIdx);
+        card.classList.toggle("ring-[#f9922f]", i === activeDomainIdx);
+      });
+      const marker = el("domain-ruler-marker");
+      if (marker) marker.style.left = `${activeDomainIdx * 25}%`;
+    }
+    el("domain-prev")?.addEventListener("click", () => highlightDomainCard(activeDomainIdx - 1));
+    el("domain-next")?.addEventListener("click", () => highlightDomainCard(activeDomainIdx + 1));
+
+    // Exact Agiloft Hero Lines Animation + Secondary Circuit Animations
+    function initHeroLinesAnimation() {
+      const SVG_NS = "http://www.w3.org/2000/svg";
+      const DURATION = 14000;
+      const SPREAD = DURATION / 3;
+      const FADE_MS = 300;
+
+      const isMobile = window.matchMedia("(max-width: 767px)").matches;
+      const svgSel = isMobile ? ".section_bi_decor_mobile" : ".section_bi_decor";
+      const prefix = isMobile ? "bi-mobile-path-" : "bi-path-";
+      const layerSel = isMobile ? "#bi-dots-layer-mobile" : "#bi-dots-layer";
+
+      const svg = document.querySelector(svgSel);
+      const layer = document.querySelector(layerSel);
+      if (!svg || !layer) return;
+
+      if (!isMobile) {
+        for (let i = 0; i < 4; i++) {
+          const clipRect = el(`decor-clip-rect-${i}`);
+          if (!clipRect) continue;
+          const startAt = performance.now() + 250 + i * 200;
+          function wipe(now) {
+            const p = Math.min(1, Math.max(0, (now - startAt) / 1800));
+            clipRect.setAttribute("width", String(p * 2846));
+            if (p < 1) requestAnimationFrame(wipe);
+          }
+          requestAnimationFrame(wipe);
+        }
+      }
+
+      layer.innerHTML = "";
+      for (let idx = 1; idx <= 4; idx++) {
+        const path = document.getElementById(prefix + idx);
+        if (!path || typeof path.getTotalLength !== "function") continue;
+        const totalLen = path.getTotalLength();
+
+        for (let copy = 0; copy < 3; copy++) {
+          const rect = document.createElementNS(SVG_NS, "rect");
+          rect.setAttribute("width", "11.23");
+          rect.setAttribute("height", "11.23");
+          rect.setAttribute("fill", "#ee7501");
+          rect.setAttribute("stroke", "#ee7501");
+          rect.setAttribute("stroke-width", "0.5");
+          rect.setAttribute("class", "bi_decor-dots");
+          rect.style.opacity = "0";
+          layer.appendChild(rect);
+
+          const initialDelay = copy * SPREAD + Math.random() * (SPREAD * 0.65);
+
+          function launchTraversal(delayMs) {
+            const startTime = performance.now() + delayMs;
+            function step(now) {
+              const elapsed = now - startTime;
+              if (elapsed < 0) { requestAnimationFrame(step); return; }
+              const rawT = Math.min(1, elapsed / DURATION);
+              const t = isMobile ? 1 - rawT : rawT;
+              const dist = t * totalLen;
+              const pt = path.getPointAtLength(dist);
+              const pPrev = path.getPointAtLength(Math.max(0, dist - 2));
+              const pNext = path.getPointAtLength(Math.min(totalLen, dist + 2));
+              const angle = Math.atan2(pNext.y - pPrev.y, pNext.x - pPrev.x) * (180 / Math.PI);
+
+              rect.setAttribute(
+                "transform",
+                `translate(${pt.x.toFixed(2)}, ${pt.y.toFixed(2)}) rotate(${angle.toFixed(2)}) translate(-5.615, -5.615)`
+              );
+
+              let opacity = 1;
+              if (elapsed < FADE_MS) opacity = elapsed / FADE_MS;
+              else if (DURATION - elapsed < FADE_MS) opacity = Math.max(0, (DURATION - elapsed) / FADE_MS);
+              rect.style.opacity = opacity.toFixed(3);
+
+              if (rawT < 1) requestAnimationFrame(step);
+              else { rect.style.opacity = "0"; launchTraversal(Math.random() * SPREAD); }
+            }
+            requestAnimationFrame(step);
+          }
+          launchTraversal(initialDelay);
+        }
+      }
+    }
+
+    function animateSingleCircuitDot(pathId, dotId, durationMs) {
+      const path = el(pathId);
+      const dot = el(dotId);
+      if (!path || !dot || typeof path.getTotalLength !== "function") return;
+      const totalLen = path.getTotalLength();
+      const start = performance.now();
+      function tick(now) {
+        const t = ((now - start) % durationMs) / durationMs;
+        const dist = t * totalLen;
+        const pt = path.getPointAtLength(dist);
+        const pPrev = path.getPointAtLength(Math.max(0, dist - 2));
+        const pNext = path.getPointAtLength(Math.min(totalLen, dist + 2));
+        const angle = Math.atan2(pNext.y - pPrev.y, pNext.x - pPrev.x) * (180 / Math.PI);
+        dot.setAttribute("transform", `translate(${pt.x.toFixed(2)}, ${pt.y.toFixed(2)}) rotate(${angle.toFixed(2)}) translate(-4.5, -4.5)`);
+        requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    }
+
+    function initPrefooterCanvas() {
+      const canvas = el("prefooter-canvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      const bars = Array.from({ length: 14 }, (_, i) => ({
+        x: Math.random() * 1400,
+        y: 16 + (i % 5) * 18,
+        w: 70 + Math.random() * 140,
+        speed: 0.35 + Math.random() * 0.6,
+        orange: i % 3 === 0,
+      }));
+      function draw() {
+        canvas.width = canvas.offsetWidth;
+        canvas.height = canvas.offsetHeight;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.strokeStyle = "rgba(72, 87, 104, 0.25)";
+        ctx.lineWidth = 1;
+        for (let y = 16; y < canvas.height; y += 18) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(canvas.width, y);
+          ctx.stroke();
+        }
+        for (const b of bars) {
+          b.x += b.speed;
+          if (b.x > canvas.width + 40) b.x = -b.w - 20;
+          ctx.fillStyle = b.orange ? "rgba(249, 146, 47, 0.22)" : "rgba(72, 87, 104, 0.28)";
+          ctx.fillRect(b.x, b.y - 5, b.w, 10);
+        }
+        requestAnimationFrame(draw);
+      }
+      draw();
+    }
+
+    async function initLanding() {
+      setHeroTab(0);
+      initHeroLinesAnimation();
+      animateSingleCircuitDot("astra-circuit-1", "astra-dot-1", 9000);
+      animateSingleCircuitDot("connect-arch-1", "connect-dot-1", 10000);
+      initPrefooterCanvas();
+
+      try {
+        const res = await fetch("/health");
+        const health = await res.json();
+        const navDot = el("nav-gemini-dot");
+        navDot.className = health.gemini_configured ? "h-2 w-2 bg-emerald-400" : "h-2 w-2 bg-[#f9922f]";
+      } catch {}
+    }
+
+    initLanding();
+  </script>
+</body>
+</html>

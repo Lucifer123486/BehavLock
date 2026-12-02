@@ -1,0 +1,299 @@
+================================================================================
+BEHAVLOCK — BLOCK-BY-BLOCK & FUNCTION-BY-FUNCTION EXPLANATION
+================================================================================
+Project: BehavLock ("Deterministic Behavioral-Equivalence Gate for AI Legacy Migrations")
+Stack:   Python 3.11 + FastAPI + Gemini 2.5 Flash (google-genai) + HTML5/Tailwind/Vanilla JS
+Updated: 2026-12-02
+
+This file is a living reference explaining every module, block, and function in
+BehavLock. Use Section 9 ("FURTHER EXPLANATIONS & APPENDICES") at the bottom to
+append future notes, walkthroughs, or architecture extensions.
+
+
+================================================================================
+1. HIGH-LEVEL DATA FLOW (END-TO-END PIPELINE)
+================================================================================
+1) User selects an enterprise fixture (or pastes custom code) in `static/index.html`.
+2) STEP 1 (`POST /api/run-ai-tests`): Runs the 5 AI-generated happy-path unit tests
+   against the migrated function inside an isolated Python subprocess (`timeout=3s`).
+   Result: "5/5 PASSED (False Green)" — proving naive tests miss edge regressions.
+3) STEP 2 (`POST /api/mine-invariants`): Parses the legacy Python AST
+   (`extract_ast_metadata`), sends AST + source + sample traces to `gemini-2.5-flash`
+   using strict Pydantic JSON schema (`GeminiMineSchema`), and augments Gemini's
+   payloads deterministically (`augment_adversarial_inputs`) with boundary
+   perturbations (`boundary - 0.01`, `boundary`, `boundary + 0.01`, `0`, `-1`, `None`).
+4) STEP 3 (`POST /api/run-gate`): Runs all adversarial inputs concurrently through
+   Legacy and Migrated functions in isolated subprocesses (`run_dual_sandbox`) with
+   a frozen ticking UTC clock and deterministic seeded `uuid.uuid4`.
+5) `evaluate_behavioral_equivalence` validates volatile fields (format + strict 1:1
+   bijection), collapses diverging cases into root-cause clusters, maps each cluster
+   to a violated invariant, and generates a SHA-256 signed JSON equivalence receipt.
+
+
+================================================================================
+2. app/main.py (216 lines) — FastAPI Server & HTTP Route Orchestrator
+================================================================================
+Block 1: App Setup & Static Mounting (L1-L36)
+  - Resolves `BASE_DIR` and `STATIC_DIR`, initializes the `FastAPI` instance
+    ("BehavLock"), and mounts `/static` for static assets.
+
+Block 2: Request Validation Schemas (L41-L63)
+  - `RunAiTestsRequest` (L41-L44): Validates `migrated_code`, `ai_unit_tests`, and
+    optional `migrated_entrypoint`.
+  - `MineInvariantsRequest` (L47-L51): Validates `fixture_id`, `legacy_code`,
+    optional `migrated_code`, and `sample_traces`.
+  - `RunGateRequest` (L54-L63): Validates `legacy_code`, `migrated_code`, optional
+    entrypoints, `sample_traces`, and optional pre-mined `invariants`,
+    `volatile_fields`, and `adversarial_test_inputs`.
+
+Block 3: Endpoints & Error Handlers (L70-L216)
+  - `serve_index()` (`GET /`, L70-L74): Serves `static/index.html` directly so the
+    UI and API live in one single-container service.
+  - `health_check()` (`GET /health`, L78-L84): Returns service health, model name
+    (`gemini-2.5-flash`), and boolean `gemini_configured` (whether `GEMINI_API_KEY`
+    is present, without exposing the secret).
+  - `get_all_fixtures()` (`GET /api/fixtures`, L88-L93): Returns the 3 pre-loaded
+    enterprise scenarios and sets `"gst_billing"` as the default fixture.
+  - `api_run_ai_tests(req)` (`POST /api/run-ai-tests`, L97-L107): Delegates to
+    `run_ai_unit_tests_in_sandbox` and maps `ValueError`/`RuntimeError` to HTTP
+    `422`/`500`.
+  - `api_mine_invariants(req)` (`POST /api/mine-invariants`, L111-L128): Delegates to
+    `mine_invariants_with_gemini`; returns HTTP `422` on Python syntax errors, `400`
+    on missing `GEMINI_API_KEY` or missing SDK (`GeminiConfigError`), `429` on rate
+    limits, and `502` on upstream Gemini API failures.
+  - `api_run_gate(req)` (`POST /api/run-gate`, L132-L208):
+      1. Looks up fixture hints (`sample_traces`, `volatile_fields_hint`) if known.
+      2. If `adversarial_test_inputs` is omitted (e.g. Step 2 skipped or offline),
+         calls `build_offline_baseline_invariants` to derive an AST boundary corpus.
+      3. Normalizes payloads into `cases_meta` + `raw_args_list`.
+      4. Calls `run_dual_sandbox(...)` to execute Legacy vs. Migrated concurrently.
+      5. Calls `evaluate_behavioral_equivalence(...)` and returns the full verdict,
+         root-cause groups, volatile bijection status, and signed receipt.
+  - `global_exception_handler(_, exc)` (L212-L216): Safety catch-all returning clean
+    JSON `500` errors instead of raw tracebacks.
+
+
+================================================================================
+3. app/fixtures.py (699 lines) — Pre-Loaded Enterprise Migration Scenarios
+================================================================================
+Block 1: `FIXTURES` Dictionary (L19-L688)
+  Contains 3 self-contained Indian enterprise scenarios. Each fixture defines:
+  `id`, `title`, `short_title`, `domain`, `description`, `entrypoint_legacy`,
+  `entrypoint_migrated`, `legacy_code`, `migrated_code`, `fixed_code`,
+  `sample_traces`, `ai_unit_tests`, and `volatile_fields_hint`.
+
+  - Fixture 1: `"gst_billing"` — Indian B2B GST & Tiered Discount Billing Engine
+    * Legacy (`calculate_invoice_legacy`): Exact integer-paise `ROUND_HALF_UP` math;
+      5% volume discount for `qty >= 10`; 12% GST for `subtotal_paise <= 100000`
+      (<= ₹1,000.00) and 18% strictly above; raises `ValueError` on `qty <= 0`;
+      emits volatile `invoice_uuid` and `generated_at`.
+    * Buggy Migrated (`calculate_invoice_migrated`): (1) Uses float `round(val, 2)`
+      causing banker's rounding drift; (2) Uses `subtotal >= 1000.00` instead of `>`;
+      (3) Wraps body in `try...except Exception` returning `{"total": 0.0, "status": "ok"}`.
+    * Verified Fix (`calculate_invoice_migrated` in `fixed_code`): Restores Decimal
+      paise `ROUND_HALF_UP`, `<= 100000` slab boundary, and strict `ValueError` raises.
+
+  - Fixture 2: `"tds_ledger"` — TDS Threshold & PAN-Validation Ledger
+    * Legacy (`compute_tds_legacy`): Enforces ₹30,000.00 (`194J`) / ₹10,000.00 (`194C`)
+      threshold, 10% TDS for valid 10-char PAN, 20% Section 206AA fallback when PAN is
+      `None`/empty/invalid, and `ROUND_HALF_UP` paise math.
+    * Buggy Migrated (`compute_tds_migrated`): Calls `pan.strip().upper()` without
+      guard (crashes `AttributeError` on `pan=None`), drops the 20% 206AA fallback,
+      and uses float `round(val, 2)`.
+
+  - Fixture 3: `"upi_settlement"` — UPI / NEFT Settlement Fee & Cut-off Calculator
+    * Legacy (`calculate_settlement_legacy`): Raises `ValueError` on `amount <= 0` or
+      invalid `hour_ist`; UPI fee ₹0 (`<= ₹2,000`) else ₹5 + 18% GST; NEFT slabs
+      (₹2.50 / ₹5 / ₹15 + 18% GST) with `T+0` strictly for `hour_ist < 18` else `T+1`.
+    * Buggy Migrated (`calculate_settlement_migrated`): Swallows `amount <= 0` into
+      `{"status": "SKIPPED"}`, uses `>= 2000.0` on UPI, and uses `hour_ist <= 18`
+      off-by-one cut-off for NEFT.
+
+Block 2: Lookup Helpers (L691-L699)
+  - `list_fixtures()` (L691-L694): Returns fixtures in deterministic display order.
+  - `get_fixture(fixture_id)` (L697-L699): Fetches a fixture dict by ID or `None`.
+
+
+================================================================================
+4. app/gemini_miner.py (508 lines) — AST Extractor & Gemini Invariant Miner
+================================================================================
+Block 1: Errors & Strict Pydantic Output Schemas (L20-L65)
+  - `GeminiConfigError` (L20-L21): Missing `GEMINI_API_KEY` or missing `google-genai`.
+  - `GeminiApiError` (L24-L25): Upstream Gemini failure, invalid key, or 429 rate limit.
+  - `InvariantItem` (L31-L47): `{id, category, rule_description, boundary_expressions,
+    expected_exception_rules}`.
+  - `GeminiAdversarialInput` (L50-L56): Uses `args_json: str` (JSON object string) so
+    Gemini's structured output schema never breaks on dynamic untyped dict fields.
+  - `GeminiMineSchema` (L59-L65): Top-level schema `{invariants, volatile_fields,
+    adversarial_test_inputs}` passed to `response_schema`.
+
+Block 2: Python AST Analyzer (L71-L137)
+  - `extract_ast_metadata(source_code)` (L71-L137): Uses `ast.parse` + `ast.walk` to
+    extract function signatures (param names, types, defaults), `raise` expressions,
+    `If`/`IfExp` branch conditions, numeric & string constants, and volatile calls
+    (`uuid`, `now`, `utcnow`, `time`, `random`).
+
+Block 3: Deterministic Boundary Perturbation Engine (L140-L334)
+  - `_dedupe_inputs(items)` (L140-L153): Canonical-JSON deduplication of test payloads.
+  - `augment_adversarial_inputs(gemini_inputs, ast_meta, sample_traces, max_cases=42)`
+    (L156-L334):
+      1. Extracts branch enum contexts (e.g. `"UPI"`, `"NEFT"`, `"194J"`, `"194C"`).
+      2. Scales paise constants (`>= 10000` and divisible by `100`) down to rupees.
+      3. Generates `boundary - 0.01`, `boundary`, `boundary + 0.01` for float thresholds
+         and `b - 1`, `b`, `b + 1` for integer thresholds (e.g. `hour_ist=17, 18, 19`).
+      4. Adds `0`, `-1`, `None`, `""`, and `"   "` validation probes per parameter.
+      5. Adds fractional rounding probes (`10.50`, `100.25`, `333.33`, `30000.35`,
+         `30001.25`) to expose `ROUND_HALF_UP` vs. IEEE-754 banker's rounding drift.
+      6. Interleaves all categories so truncation at `max_cases` preserves coverage.
+
+Block 4: Offline AST Baseline & Live Gemini Invocation (L337-L508)
+  - `build_offline_baseline_invariants(...)` (L337-L396): Produces baseline invariants,
+    volatile hints, and 42 AST-perturbed cases without calling Gemini (enabling Step 3
+    and local testing even when `GEMINI_API_KEY` is unset).
+  - `mine_invariants_with_gemini(legacy_code, sample_traces, migrated_code)` (L399-L508):
+    Builds a structured prompt with AST metadata + legacy code + traces, calls
+    `client.models.generate_content(model="gemini-2.5-flash", ...)` with
+    `response_mime_type="application/json"` and `response_schema=GeminiMineSchema`,
+    parses `args_json`, filters keys to valid parameter names, and runs
+    `augment_adversarial_inputs`.
+
+
+================================================================================
+5. app/sandbox_runner.py (412 lines) — Isolated Timeout-Guarded Subprocess Runner
+================================================================================
+Block 1: Entrypoint Detection & Embedded Worker Scripts (L23-L203)
+  - `detect_entrypoint_name(code, fallback)` (L23-L34): Parses the AST of submitted
+    code to locate the primary top-level `FunctionDef` name.
+  - `_EVAL_WORKER_SCRIPT` (L38-L119): Python worker executed via `python -c` with JSON
+    on `stdin` (zero temp files on `/tmp`):
+      * Replaces `datetime.datetime` with `_DeterministicDatetime` (frozen base time
+        `2026-01-15T10:00:00Z` ticking `+1s` per call).
+      * Seeds `random.seed(base_seed)` and monkeypatches `uuid.uuid4` using a seeded
+        `random.Random(base_seed)` so each invocation generates a valid, distinct,
+        deterministic UUIDv4.
+      * Executes every payload `fn(**args)` and captures `{ok, output, exception_type,
+        exception_message}`.
+  - `_AI_TEST_WORKER_SCRIPT` (L122-L203): Loads migrated code, discovers every
+    `test_*` function in `ai_unit_tests`, runs `test_fn(fn)`, and records `PASSED` /
+    `FAILED` / `ERROR` plus `duration_ms`.
+
+Block 2: Subprocess Execution & Concurrency (L206-L412)
+  - `_minimal_env()` (L206-L212): Strips sensitive parent env vars (like
+    `GEMINI_API_KEY`) before spawning worker subprocesses.
+  - `_run_eval_subprocess(...)` (L215-L263): Runs `subprocess.run(..., timeout=3)`
+    and cleanly reports timeouts (`TimeoutExpired`) or non-zero exits.
+  - `run_cases_in_sandbox(...)` (L266-L319): Runs the batch in one subprocess; if a
+    batch times out (e.g., infinite loop on one bad input), automatically falls back
+    to per-case isolated subprocesses via `ThreadPoolExecutor(max_workers=6)`.
+  - `run_dual_sandbox(...)` (L322-L358): Uses `ThreadPoolExecutor(max_workers=2)` to
+    execute Legacy (`seed=20260115, clock_offset=0`) and Migrated (`seed=90260115,
+    clock_offset=300`) concurrently in separate subprocesses. Different seeds/offsets
+    ensure Legacy and Migrated emit distinct UUIDs/timestamps, proving the diff engine
+    truly performs 1:1 bijective normalization rather than relying on identical outputs.
+  - `run_ai_unit_tests_in_sandbox(...)` (L361-L412): Runs the 5 AI tests in an
+    isolated subprocess (`timeout=3`) and flags `is_false_green = True` when all pass.
+
+
+================================================================================
+6. app/diff_engine.py (441 lines) — Noise Normalizer, Root-Cause Collapse & Receipt
+================================================================================
+Block 1: Hashing & Volatile Format Validators (L12-L57)
+  - `_sha256_text(text)` (L12-L13) & `_sha256_json(obj)` (L16-L18): Canonical SHA-256
+    helpers used for cryptographic equivalence receipts.
+  - `_is_valid_uuid(val)` (L21-L28): Validates canonical lowercase UUID formatting.
+  - `_is_valid_iso_timestamp(val)` (L31-L38): Validates ISO-8601 datetime strings.
+  - `_validate_volatile_value(field_name, val)` (L41-L57): Dispatches UUID/ID vs.
+    timestamp validation based on field naming conventions.
+
+Block 2: Diffing, Signature Classification & Invariant Matching (L60-L214)
+  - `_compute_field_diffs(legacy_out, migrated_out, volatile_set)` (L60-L89):
+    Compares dict keys excluding `volatile_set` (treating `100 == 100.0` as equal).
+  - `_classify_failure_signature(legacy_res, migrated_res, field_diffs)` (L92-L141):
+    Assigns canonical root-cause signatures:
+      * `SWALLOWED_EXCEPTION` (Legacy raised, Migrated returned `ok=True`)
+      * `UNEXPECTED_EXCEPTION` (Legacy succeeded, Migrated crashed)
+      * `EXCEPTION_TYPE_MISMATCH` (Both raised different exception classes)
+      * `BOUNDARY_SLAB_MISMATCH` (Rate/window/status/slab-fee mismatch)
+      * `ROUNDING_DRIFT` (All diffs are numeric and `<= 1.0`)
+      * `VALUE_MISMATCH` (Other divergences)
+  - `_match_invariant(signature, target_invariant_id, invariants)` (L190-L214):
+    Maps a root-cause signature to the best-matching mined invariant ID and rule.
+
+Block 3: Main Gate Evaluator & Receipt Signer (L217-L441)
+  - `evaluate_behavioral_equivalence(...)` (L217-L441):
+      1. Iterates all `total_cases` pairs `(legacy_result, migrated_result)`.
+      2. For each volatile field, verifies structural format AND tracks `forward_map`
+         (`legacy -> migrated`) and `reverse_map` (`migrated -> legacy`) to enforce
+         strict 1:1 bijection (catching hardcoded, swapped, or reused IDs as
+         `VOLATILE_BIJECTION_VIOLATION`).
+      3. Groups all failing cases by `signature` into `root_cause_groups`, sorted by
+         severity (`CRITICAL` first) and occurrence count.
+      4. Computes SHA-256 hashes of `legacy_code`, `migrated_code`, `invariants`, and
+         `test_corpus`, signs them into `receipt_signature_sha256`, and returns the
+         complete Gate Verdict payload.
+
+
+================================================================================
+7. static/index.html (929 lines) — Single-Page Developer Dashboard UI
+================================================================================
+Block 1: Head, Tailwind Theme & Editor Styles (L1-L97)
+  - Loads `Inter` + `JetBrains Mono` fonts and configures dark surfaces (`canvas`,
+    `surface`, `elevated`, `borderline`), `.code-wrap` grid (`42px` line-number
+    gutter + code textarea), and `.spinner` animation.
+
+Block 2: Header & Scenario Strip (L106-L176)
+  - Sticky header (`L107-L154`) with BehavLock title, `Load Sample Case` selector,
+    `Load Verified Fix` toggle, and `Download Receipt` button.
+  - Scenario strip (`L158-L176`) showing active domain, description, subprocess
+    sandbox badge, and live Gemini API key readiness indicator.
+
+Block 3: Step 1, Step 2 & Step 3 UI Panels (L178-L380)
+  - Step 1 (`L178-L266`): Unified split code workbench (`legacy_engine.py` |
+    `migrated_engine.py`), secondary split (`sample_traces.json` |
+    `test_ai_characterization.py`), `1. Run AI Unit Tests` button, and collapsible
+    AI test result cards.
+  - Step 2 (`L268-L322`): `2. Mine Invariants with Gemini` bar, error banner, masked
+    volatile field pills, invariant grid, and adversarial corpus table.
+  - Step 3 (`L324-L380`): `3. Run BehavLock Gate` bar, `Copy Antigravity Fix Prompt`
+    button, PR-check style verdict banner, expandable root-cause diff cards, and
+    5-card SHA-256 receipt hash bar.
+
+Block 4: Frontend State & Controller Logic (L382-L926)
+  - `showToast(msg)` (L391): Displays transient status notifications.
+  - `escapeHtml(str)` (L403): Sanitizes dynamic code/JSON text before DOM rendering.
+  - `syncGutter` / `bindCodeEditor` / `syncAllGutters` (L411-L446): Keeps line
+    numbers synced on input/scroll and enables 4-space `Tab` indentation.
+  - `parseSampleTraces()` (L448): Validates JSON trace array input.
+  - `resetDownstreamPanels()` (L459): Clears Step 1/2/3 results on fixture switch.
+  - `updateFixToggleUI()` (L476): Switches header pill & button text between buggy
+    migration and verified fix modes.
+  - `loadFixture(fixtureId)` (L497): Populates editors, filenames, and gutters.
+  - `setButtonBusy(btn, busy, busyLabel)` (L531): Toggles inline loading spinner.
+  - `initDashboard()` (L541): Fetches `/health` and `/api/fixtures` on page load.
+  - `renderMinedResults(data)` (L670): Renders Step 2 invariants, volatile pills,
+    and adversarial boundary corpus table.
+  - `renderSideBySideResult(resObj, diffFieldsSet, side)` (L757): Renders JSON
+    outputs with `-` (emerald) and `+` (rose) git-style diff highlights.
+  - `renderGateReport(report)` (L780): Renders Step 3 verdict banner, volatile
+    bijection pill, collapsible root-cause cards, and SHA-256 receipt hashes.
+  - Event handlers (`L572-L923`): Wire fixture selection, fix toggle, Step 1/2/3
+    API calls, clipboard prompt copy, and `.json` receipt download.
+
+
+================================================================================
+8. DEPLOYMENT & PACKAGING FILES
+================================================================================
+- `requirements.txt` (4 lines): Pins compatible `fastapi`, `uvicorn[standard]`,
+  `pydantic`, and `google-genai` packages.
+- `Dockerfile` (23 lines): Single-stage `python:3.11-slim` image; installs
+  dependencies, copies `app/` and `static/`, creates non-root `appuser`, exposes
+  `8080`, and runs `uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8080}`.
+- `README.md`: Documents architecture diagram, directory tree, local setup, and
+  `gcloud run deploy` commands.
+
+
+================================================================================
+9. FURTHER EXPLANATIONS & APPENDICES (ADD FUTURE NOTES BELOW)
+================================================================================
+[2026-12-02] Initial architecture and function breakdown documented.
+(Add new feature explanations, bug postmortems, or design decisions here.)

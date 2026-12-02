@@ -1,0 +1,1101 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BehavLock — Workbench</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg" />
+  <link rel="icon" type="image/png" href="/static/favicon.png" />
+  <link rel="shortcut icon" href="/favicon.ico" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,200;0,6..72,300;0,6..72,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        borderRadius: {
+          none: '0px', DEFAULT: '0px', sm: '0px', md: '0px', lg: '0px', xl: '0px', '2xl': '0px', full: '0px',
+        },
+        extend: {
+          fontFamily: {
+            serif: ['"Newsreader"', 'Georgia', 'serif'],
+            sans: ['"Plus Jakarta Sans"', 'Arial', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    *, *::before, *::after {
+      border-radius: 0px !important;
+    }
+    body {
+      background-color: #fbf8f1;
+      color: #0d0d0d;
+      font-family: 'Plus Jakarta Sans', Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .font-editorial {
+      font-family: 'Newsreader', Georgia, serif;
+      font-weight: 200;
+    }
+    .navbar-shadow {
+      box-shadow: 0 1px 0 0 #485768;
+    }
+    .btn-dark-surface {
+      background-color: #ffffff;
+      color: #0d0d0d;
+      border: 1px solid #ffffff;
+      transition: background-color 0.18s ease, border-color 0.18s ease;
+    }
+    .btn-dark-surface:hover:not(:disabled) {
+      background-color: #f9922f;
+      border-color: #f9922f;
+    }
+    .btn-light-surface {
+      background-color: #0d0d0d;
+      color: #ffffff;
+      border: 1px solid #0d0d0d;
+      transition: background-color 0.18s ease, border-color 0.18s ease;
+    }
+    .btn-light-surface:hover:not(:disabled) {
+      background-color: #3c3c3c;
+      border-color: #3c3c3c;
+    }
+    .code-shell {
+      display: grid;
+      grid-template-columns: 42px 1fr;
+      background: #0d0d0d;
+    }
+    .line-gutter {
+      user-select: none;
+      text-align: right;
+      padding: 12px 10px 12px 6px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      line-height: 1.6;
+      color: #606060;
+      background: #050505;
+      border-right: 1px solid #2c3947;
+      overflow: hidden;
+      white-space: pre;
+    }
+    .code-editor {
+      width: 100%;
+      background: transparent;
+      border: 0;
+      padding: 12px 14px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      line-height: 1.6;
+      color: #f5f5f5;
+      resize: none;
+      outline: none;
+      tab-size: 4;
+      white-space: pre;
+      overflow-x: auto;
+    }
+    .code-editor:focus {
+      background: #141c25;
+    }
+    .spinner {
+      width: 13px;
+      height: 13px;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      border-top-color: currentColor;
+      animation: spin 0.65s linear infinite;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-[#fbf8f1] text-[#0d0d0d] selection:bg-[#f9922f] selection:text-[#0d0d0d]">
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2.5 border border-[#485768] bg-[#000000] px-4 py-3 text-xs font-semibold text-white shadow-2xl">
+    <span class="h-2 w-2 bg-[#f9922f]"></span>
+    <span id="toast-msg">Done</span>
+  </div>
+
+  <!-- Sticky Pure-Black Top Navbar (matching Agiloft header) -->
+  <header class="sticky top-0 z-50 h-[69px] bg-[#000000] text-white navbar-shadow">
+    <div class="mx-auto flex h-full max-w-[1440px] items-center justify-between gap-4 px-5 lg:px-10">
+      <div class="flex items-center gap-6">
+        <a href="/" class="flex items-center gap-3">
+          <svg class="h-7 w-7 text-white" viewBox="0 0 32 32" fill="none">
+            <path d="M5 26L11 6H15L9 26H5Z" fill="currentColor" />
+            <path d="M12 26L18 6H22L16 26H12Z" fill="currentColor" />
+            <path d="M19 26L25 6H29L23 26H19Z" fill="#f9922f" />
+          </svg>
+          <span class="text-[20px] font-semibold tracking-tight text-white">BehavLock</span>
+        </a>
+        <span class="hidden sm:inline-block h-5 w-[1px] bg-[#485768]"></span>
+        <span class="hidden sm:inline-block text-xs uppercase tracking-[0.06em] text-[#afbfd3]">Interactive Equivalence Workbench</span>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <div id="gemini-status-chip" class="hidden md:inline-flex items-center gap-2 border border-[#485768] bg-[#141c25] px-3 py-1.5 font-mono text-[11px] text-[#dedede]">
+          <span id="gemini-status-dot" class="h-2 w-2 bg-[#f9922f]"></span>
+          <span id="gemini-status-text">Checking Gemini...</span>
+        </div>
+
+        <a href="/" class="inline-flex h-[39px] items-center justify-center border border-[#485768] px-3.5 text-xs font-medium text-white transition hover:border-[#f9922f] hover:text-[#f9922f]">
+          &larr; Back to Overview
+        </a>
+
+        <button id="btn-download-receipt" type="button" disabled
+          class="btn-dark-surface inline-flex h-[39px] items-center justify-center px-3.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-40">
+          Download Proof Receipt
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Dark Navy Workbench Hero Strip (#141c25) -->
+  <section class="border-b border-[#485768] bg-[#141c25] text-white">
+    <div class="mx-auto max-w-[1440px] px-5 py-8 lg:px-10">
+      <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        <div class="space-y-2 max-w-3xl">
+          <div class="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#f9922f]">
+            Behavioral-Equivalence Gate &bull; Isolated Subprocess Sandbox
+          </div>
+          <h1 id="fixture-title" class="font-editorial text-[34px] leading-[1.08] text-white sm:text-[46px]">
+            Indian B2B GST &amp; Tiered Discount Billing Engine
+          </h1>
+          <p id="fixture-desc" class="text-sm leading-relaxed text-[#dedede]"></p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3 shrink-0">
+          <button id="btn-toggle-fix" type="button" role="switch" aria-checked="false"
+            class="inline-flex items-center gap-3 border border-[#485768] bg-[#000000] px-4 py-2.5 text-xs font-semibold text-white transition hover:border-[#f9922f] disabled:opacity-40">
+            <span id="fix-switch-track" class="relative inline-flex h-4 w-8 shrink-0 items-center bg-[#3c3c3c] transition-colors">
+              <span id="fix-switch-thumb" class="inline-block h-3 w-3 bg-white transition-transform" style="transform: translateX(2px);"></span>
+            </span>
+            <span id="btn-toggle-fix-label">Apply Verified Fix</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Scenario Tabs Strip -->
+      <div id="fixture-pills" class="mt-6 grid grid-cols-2 border border-[#485768] bg-[#0d0d0d] sm:grid-cols-4" role="tablist">
+        <button type="button" data-fixture="gst_billing" class="fixture-pill px-4 py-3 text-left text-xs font-semibold transition">
+          01 &bull; GST Billing Engine
+        </button>
+        <button type="button" data-fixture="tds_ledger" class="fixture-pill border-l border-[#485768] px-4 py-3 text-left text-xs font-semibold transition">
+          02 &bull; TDS PAN Ledger
+        </button>
+        <button type="button" data-fixture="upi_settlement" class="fixture-pill border-l border-[#485768] px-4 py-3 text-left text-xs font-semibold transition">
+          03 &bull; UPI Settlement
+        </button>
+        <button type="button" data-fixture="custom" class="fixture-pill border-l border-[#485768] px-4 py-3 text-left text-xs font-semibold transition">
+          04 &bull; Custom Python Code
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Workbench Content -->
+  <main class="mx-auto max-w-[1440px] space-y-8 px-5 py-8 lg:px-10">
+
+    <!-- Tabbed Code Viewer -->
+    <section class="border border-[#dedede] bg-white">
+      <div class="flex flex-wrap items-center justify-between border-b border-[#dedede] bg-[#edeae1] px-4">
+        <div class="flex flex-wrap items-center" role="tablist">
+          <button type="button" data-code-tab="code" class="code-tab border-b-2 px-4 py-3.5 text-xs font-semibold transition">
+            01 Old vs. New Code
+          </button>
+          <button type="button" data-code-tab="traces" class="code-tab border-b-2 px-4 py-3.5 text-xs font-semibold transition">
+            02 Sample Inputs (JSON)
+          </button>
+          <button type="button" data-code-tab="tests" class="code-tab border-b-2 px-4 py-3.5 text-xs font-semibold transition">
+            03 AI Unit Tests (5 Happy-Path)
+          </button>
+        </div>
+        <div class="flex items-center gap-2 py-2">
+          <span id="fix-mode-pill" class="hidden bg-emerald-700 px-2.5 py-1 font-mono text-[10px] font-semibold uppercase text-white">
+            Verified Fix Active
+          </span>
+          <span id="fixture-domain" class="bg-white border border-[#dedede] px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#0d0d0d]">FinTech / ERP</span>
+        </div>
+      </div>
+
+      <!-- Tab 1: Old vs. New Code -->
+      <div id="tab-panel-code" class="grid grid-cols-1 divide-y divide-[#3c3c3c] lg:grid-cols-2 lg:divide-x lg:divide-y-0">
+        <div class="min-w-0">
+          <div class="flex items-center justify-between border-b border-[#3c3c3c] bg-[#141c25] px-4 py-2.5 text-white">
+            <div class="flex items-center gap-2">
+              <span class="h-2 w-2 bg-[#f9922f]"></span>
+              <span class="text-xs font-semibold">Legacy Code (Source of Truth)</span>
+            </div>
+            <span id="legacy-filename" class="font-mono text-[11px] text-[#afbfd3]">calculate_invoice_legacy.py</span>
+          </div>
+          <div class="code-shell h-[300px]">
+            <div id="legacy-gutter" class="line-gutter">1</div>
+            <textarea id="legacy-code" spellcheck="false" class="code-editor h-full"></textarea>
+          </div>
+        </div>
+
+        <div class="min-w-0">
+          <div class="flex items-center justify-between border-b border-[#3c3c3c] bg-[#141c25] px-4 py-2.5 text-white">
+            <div class="flex items-center gap-2">
+              <span id="migrated-dot" class="h-2 w-2 bg-[#f9922f]"></span>
+              <span id="migrated-label" class="text-xs font-semibold">AI-Migrated Code</span>
+            </div>
+            <span id="migrated-filename" class="font-mono text-[11px] text-[#afbfd3]">calculate_invoice_migrated.py</span>
+          </div>
+          <div class="code-shell h-[300px]">
+            <div id="migrated-gutter" class="line-gutter">1</div>
+            <textarea id="migrated-code" spellcheck="false" class="code-editor h-full"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 2: Sample Inputs -->
+      <div id="tab-panel-traces" class="hidden">
+        <div class="flex items-center justify-between border-b border-[#3c3c3c] bg-[#141c25] px-4 py-2.5 text-white">
+          <span class="text-xs font-semibold">Sample Production Inputs &amp; Expected Outputs (JSON)</span>
+          <span class="font-mono text-[11px] text-[#afbfd3]">Seeded into Gemini Rule Extraction</span>
+        </div>
+        <div class="code-shell h-[300px]">
+          <div id="traces-gutter" class="line-gutter">1</div>
+          <textarea id="sample-traces" spellcheck="false" class="code-editor h-full"></textarea>
+        </div>
+      </div>
+
+      <!-- Tab 3: AI Unit Tests -->
+      <div id="tab-panel-tests" class="hidden">
+        <div class="flex items-center justify-between border-b border-[#3c3c3c] bg-[#141c25] px-4 py-2.5 text-white">
+          <span class="text-xs font-semibold">AI-Generated Unit Tests (5 Happy-Path Tests)</span>
+          <span class="font-mono text-[11px] text-[#afbfd3]">Executed in Isolated Subprocess</span>
+        </div>
+        <div class="code-shell h-[300px]">
+          <div id="tests-gutter" class="line-gutter">1</div>
+          <textarea id="ai-unit-tests" spellcheck="false" class="code-editor h-full"></textarea>
+        </div>
+      </div>
+    </section>
+
+    <!-- Guided 3-Card Action Stepper -->
+    <section class="space-y-6">
+
+      <!-- STEP 1 -->
+      <div class="border border-[#dedede] bg-white">
+        <div class="grid grid-cols-1 lg:grid-cols-12">
+          <div class="lg:col-span-4 border-b lg:border-b-0 lg:border-r border-[#dedede] bg-[#edeae1] p-6 flex flex-col justify-between">
+            <div>
+              <span class="text-[11px] font-semibold uppercase tracking-[0.05em] text-[#606060]">Step 01</span>
+              <h2 class="mt-1 font-editorial text-[32px] leading-[1.08] text-[#0d0d0d]">Run AI&rsquo;s Own Unit Tests</h2>
+            </div>
+            <p class="mt-3 text-xs leading-relaxed text-[#606060]">
+              Shows when AI-written tests pass 100% on normal inputs even though real customer edge cases fail.
+            </p>
+          </div>
+          <div class="lg:col-span-8 p-6 flex flex-col justify-center space-y-4">
+            <div class="flex flex-wrap items-center gap-3">
+              <button id="btn-run-ai-tests" type="button" class="btn-light-surface inline-flex items-center gap-2 px-5 py-3 text-xs font-semibold">
+                <span>Run AI Tests</span>
+              </button>
+              <span id="ai-tests-badge" class="hidden items-center px-3.5 py-2 font-mono text-xs font-bold"></span>
+            </div>
+            <div id="ai-tests-panel" class="hidden space-y-3 border-t border-[#dedede] pt-4">
+              <p id="ai-tests-subnote" class="border-l-2 border-[#f9922f] bg-[#fbf8f1] px-3.5 py-2.5 text-xs text-[#0d0d0d]">
+                AI tests only checked normal inputs and missed edge cases.
+              </p>
+              <div id="ai-tests-grid" class="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-5"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 2 -->
+      <div class="border border-[#dedede] bg-white">
+        <div class="grid grid-cols-1 lg:grid-cols-12">
+          <div class="lg:col-span-4 border-b lg:border-b-0 lg:border-r border-[#dedede] bg-[#edeae1] p-6 flex flex-col justify-between">
+            <div>
+              <span class="text-[11px] font-semibold uppercase tracking-[0.05em] text-[#606060]">Step 02</span>
+              <h2 class="mt-1 font-editorial text-[32px] leading-[1.08] text-[#0d0d0d]">Extract Business Rules (Gemini)</h2>
+            </div>
+            <p class="mt-3 text-xs leading-relaxed text-[#606060]">
+              Uses Gemini 2.5 Flash to uncover tax slabs, rounding precision, and exception rules from legacy code.
+            </p>
+          </div>
+          <div class="lg:col-span-8 p-6 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <button id="btn-mine-invariants" type="button" class="btn-light-surface inline-flex items-center gap-2 px-5 py-3 text-xs font-semibold">
+                <span>Extract Business Rules</span>
+              </button>
+              <span id="mine-stats" class="font-mono text-xs text-[#606060]"></span>
+            </div>
+
+            <div id="mine-error" class="hidden border-l-2 border-[#f9922f] bg-[#fbf8f1] p-4 text-xs text-[#0d0d0d]">
+              <div class="font-bold">Gemini Rule Extraction Unavailable</div>
+              <p id="mine-error-msg" class="mt-0.5 text-[#606060]"></p>
+              <p class="mt-1.5 text-[11px]">Tip: You can proceed directly to <strong>Step 3 (Run BehavLock Check)</strong> &mdash; it automatically runs 42 built-in boundary edge cases.</p>
+            </div>
+
+            <div id="mine-results" class="hidden space-y-4 border-t border-[#dedede] pt-4">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-xs font-semibold text-[#606060]">Auto-Ignored Random Fields:</span>
+                <div id="volatile-pills" class="flex flex-wrap gap-1.5"></div>
+              </div>
+              <div id="invariants-grid" class="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3"></div>
+              <details class="border border-[#dedede] bg-[#fbf8f1]">
+                <summary class="flex items-center justify-between cursor-pointer px-4 py-2.5 text-xs font-semibold text-[#0d0d0d] hover:bg-[#edeae1] select-none">
+                  <span>View Generated Edge-Case Test Inputs</span>
+                  <span id="adversarial-count-label" class="font-mono text-[11px] text-[#606060]"></span>
+                </summary>
+                <div class="max-h-60 overflow-y-auto border-t border-[#dedede] bg-white">
+                  <table class="w-full text-left text-xs">
+                    <thead class="sticky top-0 border-b border-[#dedede] bg-[#f5f5f5] font-mono text-[10px] uppercase text-[#606060]">
+                      <tr>
+                        <th class="px-3 py-2">#</th>
+                        <th class="px-3 py-2">Source</th>
+                        <th class="px-3 py-2">Rule</th>
+                        <th class="px-3 py-2">Input</th>
+                        <th class="px-3 py-2">Why It Matters</th>
+                      </tr>
+                    </thead>
+                    <tbody id="adversarial-tbody" class="divide-y divide-[#dedede] font-mono text-[11px]"></tbody>
+                  </table>
+                </div>
+              </details>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 3 -->
+      <div class="border border-[#0d0d0d] bg-white">
+        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-[#485768] bg-[#141c25] px-6 py-5 text-white">
+          <div>
+            <span class="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#f9922f]">Step 03 &bull; Behavioral Equivalence Gate</span>
+            <h2 class="mt-0.5 font-editorial text-[32px] leading-[1.08] text-white">Side-by-Side Sandbox Verdict</h2>
+          </div>
+          <div class="flex flex-wrap items-center gap-3">
+            <button id="btn-copy-prompt" type="button" disabled
+              class="hidden items-center gap-2 border border-[#f9922f] bg-[#f9922f] px-4 py-3 text-xs font-bold text-[#0d0d0d] transition hover:bg-[#ffce7f] disabled:opacity-40">
+              Copy Fix Prompt for Antigravity
+            </button>
+            <button id="btn-run-gate" type="button" class="btn-dark-surface inline-flex items-center gap-2 px-6 py-3 text-xs font-bold">
+              <span>Run BehavLock Check</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="p-6 space-y-5">
+          <div id="gate-error" class="hidden border-l-2 border-rose-600 bg-rose-50 p-4 text-xs font-semibold text-rose-900"></div>
+
+          <div id="gate-results" class="hidden space-y-5">
+            <div id="gate-banner" class="flex flex-col gap-3 border p-5 md:flex-row md:items-center md:justify-between">
+              <div>
+                <h3 id="gate-banner-title" class="font-editorial text-[30px] leading-[1.1]"></h3>
+                <p id="gate-banner-sub" class="mt-1 text-xs"></p>
+              </div>
+              <div id="volatile-match-pill" class="inline-flex items-center border px-3.5 py-2 text-xs font-semibold shrink-0"></div>
+            </div>
+
+            <div id="root-cause-list" class="space-y-4"></div>
+
+            <details class="border border-[#dedede] bg-[#fbf8f1]">
+              <summary class="flex flex-wrap items-center justify-between gap-2 cursor-pointer px-4 py-3 text-xs font-semibold text-[#0d0d0d] hover:bg-[#edeae1] select-none">
+                <span>SHA-256 Cryptographic Audit Receipt</span>
+                <span id="receipt-timestamp" class="font-mono text-[11px] font-normal text-[#606060]"></span>
+              </summary>
+              <div id="receipt-hashes" class="grid grid-cols-1 gap-2 border-t border-[#dedede] bg-white p-4 sm:grid-cols-2 lg:grid-cols-5 font-mono text-[11px]"></div>
+            </details>
+          </div>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <footer class="mt-12 border-t border-[#3c3c3c] bg-[#000000] py-6 text-xs text-white/60">
+    <div class="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-5 lg:px-10">
+      <span>BehavLock Interactive Equivalence Workbench</span>
+      <a href="/" class="text-[#f9922f] hover:underline">&larr; Return to Product Overview</a>
+    </div>
+  </footer>
+
+  <script>
+    const state = {
+      fixtures: {},
+      currentFixtureId: "gst_billing",
+      isVerifiedFixLoaded: false,
+      activeCodeTab: "code",
+      minedData: null,
+      gateReport: null,
+    };
+
+    const el = (id) => document.getElementById(id);
+
+    function showToast(msg) {
+      const t = el("toast");
+      el("toast-msg").textContent = msg;
+      t.classList.remove("hidden");
+      t.classList.add("flex");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        t.classList.add("hidden");
+        t.classList.remove("flex");
+      }, 2600);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function syncGutter(textareaId, gutterId) {
+      const ta = el(textareaId);
+      const gutter = el(gutterId);
+      const lineCount = Math.max(1, ta.value.split("\n").length);
+      let nums = "";
+      for (let i = 1; i <= lineCount; i++) {
+        nums += i + (i < lineCount ? "\n" : "");
+      }
+      gutter.textContent = nums;
+      gutter.scrollTop = ta.scrollTop;
+    }
+
+    function bindCodeEditor(textareaId, gutterId) {
+      const ta = el(textareaId);
+      const gutter = el(gutterId);
+      ta.addEventListener("input", () => syncGutter(textareaId, gutterId));
+      ta.addEventListener("scroll", () => { gutter.scrollTop = ta.scrollTop; });
+      ta.addEventListener("keydown", (e) => {
+        if (e.key === "Tab") {
+          e.preventDefault();
+          const start = ta.selectionStart;
+          const end = ta.selectionEnd;
+          ta.value = ta.value.substring(0, start) + "    " + ta.value.substring(end);
+          ta.selectionStart = ta.selectionEnd = start + 4;
+          syncGutter(textareaId, gutterId);
+        }
+      });
+    }
+
+    function syncAllGutters() {
+      syncGutter("legacy-code", "legacy-gutter");
+      syncGutter("migrated-code", "migrated-gutter");
+      syncGutter("sample-traces", "traces-gutter");
+      syncGutter("ai-unit-tests", "tests-gutter");
+    }
+
+    function setActiveCodeTab(tabName) {
+      state.activeCodeTab = tabName;
+      document.querySelectorAll(".code-tab").forEach((btn) => {
+        const active = btn.dataset.codeTab === tabName;
+        btn.className = active
+          ? "code-tab border-b-2 border-[#f9922f] px-4 py-3.5 text-xs font-bold text-[#0d0d0d] transition"
+          : "code-tab border-b-2 border-transparent px-4 py-3.5 text-xs font-medium text-[#606060] transition hover:text-[#0d0d0d]";
+      });
+      el("tab-panel-code").classList.toggle("hidden", tabName !== "code");
+      el("tab-panel-traces").classList.toggle("hidden", tabName !== "traces");
+      el("tab-panel-tests").classList.toggle("hidden", tabName !== "tests");
+      syncAllGutters();
+    }
+
+    function updateFixturePillsUI(fixtureId) {
+      document.querySelectorAll(".fixture-pill").forEach((btn, idx) => {
+        const active = btn.dataset.fixture === fixtureId;
+        const borderCls = idx > 0 ? "border-l border-[#485768]" : "";
+        btn.className = active
+          ? `fixture-pill ${borderCls} bg-[#f9922f] px-4 py-3 text-left text-xs font-bold text-[#0d0d0d] transition`
+          : `fixture-pill ${borderCls} bg-[#0d0d0d] px-4 py-3 text-left text-xs font-semibold text-[#dedede] transition hover:bg-[#1f2832] hover:text-white`;
+      });
+    }
+
+    function updateFixToggleUI() {
+      const btn = el("btn-toggle-fix");
+      const track = el("fix-switch-track");
+      const thumb = el("fix-switch-thumb");
+      const pill = el("fix-mode-pill");
+      const dot = el("migrated-dot");
+      const label = el("migrated-label");
+
+      btn.setAttribute("aria-checked", state.isVerifiedFixLoaded ? "true" : "false");
+      if (state.isVerifiedFixLoaded) {
+        track.className = "relative inline-flex h-4 w-8 shrink-0 items-center bg-[#f9922f] transition-colors";
+        thumb.style.transform = "translateX(16px)";
+        pill.classList.remove("hidden");
+        dot.className = "h-2 w-2 bg-emerald-400";
+        label.textContent = "Verified Fixed Code";
+      } else {
+        track.className = "relative inline-flex h-4 w-8 shrink-0 items-center bg-[#3c3c3c] transition-colors";
+        thumb.style.transform = "translateX(2px)";
+        pill.classList.add("hidden");
+        dot.className = "h-2 w-2 bg-[#f9922f]";
+        label.textContent = "AI-Migrated Code";
+      }
+    }
+
+    function parseSampleTraces() {
+      const raw = el("sample-traces").value.trim();
+      if (!raw) return [];
+      try {
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (err) {
+        throw new Error("Sample Inputs must be a valid JSON array: " + err.message);
+      }
+    }
+
+    function resetDownstreamPanels() {
+      state.minedData = null;
+      state.gateReport = null;
+      el("ai-tests-panel").classList.add("hidden");
+      el("ai-tests-badge").classList.add("hidden");
+      el("ai-tests-badge").classList.remove("inline-flex");
+      el("mine-results").classList.add("hidden");
+      el("mine-error").classList.add("hidden");
+      el("mine-stats").textContent = "";
+      el("gate-results").classList.add("hidden");
+      el("gate-error").classList.add("hidden");
+      el("btn-download-receipt").disabled = true;
+      el("btn-copy-prompt").classList.add("hidden");
+      el("btn-copy-prompt").classList.remove("inline-flex");
+    }
+
+    function loadFixture(fixtureId) {
+      state.currentFixtureId = fixtureId;
+      state.isVerifiedFixLoaded = false;
+      updateFixturePillsUI(fixtureId);
+      updateFixToggleUI();
+
+      if (fixtureId === "custom") {
+        el("fixture-title").textContent = "Custom Python Legacy vs. Migrated Function";
+        el("fixture-domain").textContent = "Custom Migration";
+        el("fixture-desc").textContent = "Paste your own legacy Python function, AI rewrite, and sample JSON inputs to run BehavLock verification.";
+        el("legacy-filename").textContent = "legacy_custom.py";
+        el("migrated-filename").textContent = "migrated_custom.py";
+        el("btn-toggle-fix").disabled = true;
+        resetDownstreamPanels();
+        syncAllGutters();
+        return;
+      }
+
+      const fx = state.fixtures[fixtureId];
+      if (!fx) return;
+
+      el("btn-toggle-fix").disabled = false;
+      el("fixture-title").textContent = fx.title;
+      el("fixture-domain").textContent = fx.domain;
+      el("fixture-desc").textContent = fx.description;
+      el("legacy-filename").textContent = `${fx.entrypoint_legacy}.py`;
+      el("migrated-filename").textContent = `${fx.entrypoint_migrated}.py`;
+      el("legacy-code").value = fx.legacy_code;
+      el("migrated-code").value = fx.migrated_code;
+      el("sample-traces").value = JSON.stringify(fx.sample_traces, null, 2);
+      el("ai-unit-tests").value = fx.ai_unit_tests;
+      resetDownstreamPanels();
+      syncAllGutters();
+    }
+
+    function setButtonBusy(btn, busy, busyLabel) {
+      btn.disabled = busy;
+      if (busy) {
+        btn.dataset.origHtml = btn.innerHTML;
+        btn.innerHTML = `<span class="spinner"></span><span>${escapeHtml(busyLabel)}</span>`;
+      } else if (btn.dataset.origHtml) {
+        btn.innerHTML = btn.dataset.origHtml;
+      }
+    }
+
+    async function initDashboard() {
+      bindCodeEditor("legacy-code", "legacy-gutter");
+      bindCodeEditor("migrated-code", "migrated-gutter");
+      bindCodeEditor("sample-traces", "traces-gutter");
+      bindCodeEditor("ai-unit-tests", "tests-gutter");
+      setActiveCodeTab("code");
+
+      try {
+        const [healthRes, fixturesRes] = await Promise.all([
+          fetch("/health"),
+          fetch("/api/fixtures"),
+        ]);
+        const health = await healthRes.json();
+        const fxPayload = await fixturesRes.json();
+
+        const gText = el("gemini-status-text");
+        const gDot = el("gemini-status-dot");
+        if (health.gemini_configured) {
+          gText.textContent = "Gemini 2.5 Flash Ready";
+          gDot.className = "h-2 w-2 bg-emerald-400";
+        } else {
+          gText.textContent = "Offline Edge-Case Mode (GEMINI_API_KEY Unset)";
+          gDot.className = "h-2 w-2 bg-[#f9922f]";
+        }
+
+        for (const fx of fxPayload.fixtures || []) {
+          state.fixtures[fx.id] = fx;
+        }
+        const params = new URLSearchParams(window.location.search);
+        const requestedCase = params.get("case");
+        const initialId =
+          requestedCase && (state.fixtures[requestedCase] || requestedCase === "custom")
+            ? requestedCase
+            : (fxPayload.default_fixture_id || "gst_billing");
+        loadFixture(initialId);
+      } catch (err) {
+        showToast("Failed to load scenarios: " + err.message);
+      }
+    }
+
+    document.querySelectorAll(".code-tab").forEach((btn) => {
+      btn.addEventListener("click", () => setActiveCodeTab(btn.dataset.codeTab));
+    });
+
+    document.querySelectorAll(".fixture-pill").forEach((btn) => {
+      btn.addEventListener("click", () => loadFixture(btn.dataset.fixture));
+    });
+
+    el("btn-toggle-fix").addEventListener("click", () => {
+      const fx = state.fixtures[state.currentFixtureId];
+      if (!fx) return;
+      state.isVerifiedFixLoaded = !state.isVerifiedFixLoaded;
+      el("migrated-code").value = state.isVerifiedFixLoaded ? fx.fixed_code : fx.migrated_code;
+      updateFixToggleUI();
+      syncAllGutters();
+      state.gateReport = null;
+      el("gate-results").classList.add("hidden");
+      el("btn-download-receipt").disabled = true;
+      el("btn-copy-prompt").classList.add("hidden");
+      el("btn-copy-prompt").classList.remove("inline-flex");
+      showToast(state.isVerifiedFixLoaded ? "Verified fix applied — run Step 3 to confirm" : "Switched back to buggy AI migration");
+    });
+
+    // Step 1
+    el("btn-run-ai-tests").addEventListener("click", async () => {
+      const btn = el("btn-run-ai-tests");
+      setButtonBusy(btn, true, "Running AI Tests...");
+      try {
+        const res = await fetch("/api/run-ai-tests", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            migrated_code: el("migrated-code").value,
+            ai_unit_tests: el("ai-unit-tests").value,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Failed to run AI tests");
+
+        const badge = el("ai-tests-badge");
+        badge.classList.remove("hidden");
+        badge.classList.add("inline-flex");
+        if (data.is_false_green) {
+          badge.className = "inline-flex items-center bg-[#edeae1] border border-[#0d0d0d] px-3.5 py-2 font-mono text-xs font-bold text-[#0d0d0d]";
+          badge.textContent = `${data.passed_count}/${data.total_count} Passed \u2014 Looks Safe ("False Green")`;
+          el("ai-tests-subnote").classList.remove("hidden");
+        } else {
+          badge.className = "inline-flex items-center bg-rose-50 border border-rose-600 px-3.5 py-2 font-mono text-xs font-bold text-rose-800";
+          badge.textContent = `${data.passed_count}/${data.total_count} Passed (${data.failed_count} Failed)`;
+          el("ai-tests-subnote").classList.add("hidden");
+        }
+
+        el("ai-tests-grid").innerHTML = (data.results || []).map((t) => {
+          const ok = t.status === "PASSED";
+          return `
+            <div class="border ${ok ? "border-[#dedede] bg-[#fbf8f1]" : "border-rose-600 bg-rose-50"} p-3">
+              <div class="flex items-center justify-between gap-1 font-mono text-[10px]">
+                <span class="font-bold ${ok ? "text-emerald-700" : "text-rose-700"}">${t.status}</span>
+                <span class="text-[#606060]">${t.duration_ms}ms</span>
+              </div>
+              <div class="mt-1 truncate font-mono text-[11px] font-medium text-[#0d0d0d]" title="${escapeHtml(t.name)}">${escapeHtml(t.name)}</div>
+              ${t.error ? `<div class="mt-1 text-[10px] text-rose-700 break-words">${escapeHtml(t.error)}</div>` : ""}
+            </div>
+          `;
+        }).join("");
+        el("ai-tests-panel").classList.remove("hidden");
+      } catch (err) {
+        showToast(err.message);
+      } finally {
+        setButtonBusy(btn, false);
+      }
+    });
+
+    // Step 2
+    el("btn-mine-invariants").addEventListener("click", async () => {
+      const btn = el("btn-mine-invariants");
+      setButtonBusy(btn, true, "Extracting Rules...");
+      el("mine-error").classList.add("hidden");
+
+      try {
+        const sampleTraces = parseSampleTraces();
+        const res = await fetch("/api/mine-invariants", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            fixture_id: state.currentFixtureId,
+            legacy_code: el("legacy-code").value,
+            migrated_code: el("migrated-code").value,
+            sample_traces: sampleTraces,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Gemini rule extraction failed");
+
+        state.minedData = data;
+        renderMinedResults(data);
+      } catch (err) {
+        el("mine-error-msg").textContent = err.message;
+        el("mine-error").classList.remove("hidden");
+      } finally {
+        setButtonBusy(btn, false);
+      }
+    });
+
+    function renderMinedResults(data) {
+      el("mine-results").classList.remove("hidden");
+
+      const volatile = data.volatile_fields || [];
+      el("volatile-pills").innerHTML = volatile.length
+        ? volatile.map((f) => `<span class="bg-[#edeae1] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#0d0d0d]">${escapeHtml(f)}</span>`).join("")
+        : `<span class="text-xs text-[#606060]">None</span>`;
+
+      const totalAdv = (data.adversarial_test_inputs || []).length;
+      const gCount = data.gemini_generated_count || 0;
+      el("mine-stats").textContent = `${(data.invariants || []).length} Rules Extracted \u2022 ${totalAdv} Edge Cases (${gCount} Gemini + ${totalAdv - gCount} Boundary Probes)`;
+
+      el("invariants-grid").innerHTML = (data.invariants || []).map((inv, idx) => {
+        const bounds = (inv.boundary_expressions || []).map((b) => `<code class="border border-[#dedede] bg-white px-2 py-0.5 font-mono text-[10px] text-[#0d0d0d]">${escapeHtml(b)}</code>`).join(" ");
+        const excs = (inv.expected_exception_rules || []).map((e) => `<code class="border border-rose-300 bg-rose-50 px-2 py-0.5 font-mono text-[10px] text-rose-800">${escapeHtml(e)}</code>`).join(" ");
+        return `
+          <div class="border border-[#dedede] bg-[#fbf8f1] p-4 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="border-l-2 border-[#f9922f] pl-2 text-xs font-bold text-[#0d0d0d]">Rule ${idx + 1} (${escapeHtml(inv.id)})</span>
+              <span class="bg-[#edeae1] px-2 py-0.5 text-[10px] font-semibold uppercase text-[#0d0d0d]">${escapeHtml(inv.category)}</span>
+            </div>
+            <p class="text-xs leading-relaxed text-[#606060]">${escapeHtml(inv.rule_description)}</p>
+            ${bounds ? `<div class="flex flex-wrap gap-1">${bounds}</div>` : ""}
+            ${excs ? `<div class="flex flex-wrap gap-1">${excs}</div>` : ""}
+          </div>
+        `;
+      }).join("");
+
+      const inputs = data.adversarial_test_inputs || [];
+      el("adversarial-count-label").textContent = `${inputs.length} cases`;
+      el("adversarial-tbody").innerHTML = inputs.map((item, i) => {
+        const srcLabel = item.source === "gemini" ? "GEMINI" : item.source === "trace" ? "SAMPLE" : "BOUNDARY";
+        return `
+          <tr class="hover:bg-[#fbf8f1]">
+            <td class="px-3 py-2 text-[#606060]">${i + 1}</td>
+            <td class="px-3 py-2"><span class="bg-[#edeae1] px-1.5 py-0.5 text-[10px] font-bold text-[#0d0d0d]">${srcLabel}</span></td>
+            <td class="px-3 py-2 text-[#606060]">${escapeHtml(item.target_invariant_id || "-")}</td>
+            <td class="px-3 py-2 text-[#0d0d0d]">${escapeHtml(JSON.stringify(item.args))}</td>
+            <td class="px-3 py-2 font-sans text-[#606060]">${escapeHtml(item.rationale || "")}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    // Step 3
+    el("btn-run-gate").addEventListener("click", async () => {
+      const btn = el("btn-run-gate");
+      setButtonBusy(btn, true, "Testing 42 Edge Cases...");
+      el("gate-error").classList.add("hidden");
+
+      try {
+        const sampleTraces = parseSampleTraces();
+        const body = {
+          fixture_id: state.currentFixtureId,
+          legacy_code: el("legacy-code").value,
+          migrated_code: el("migrated-code").value,
+          sample_traces: sampleTraces,
+        };
+        if (state.minedData) {
+          body.invariants = state.minedData.invariants;
+          body.volatile_fields = state.minedData.volatile_fields;
+          body.adversarial_test_inputs = state.minedData.adversarial_test_inputs;
+        }
+
+        const res = await fetch("/api/run-gate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "BehavLock check failed");
+
+        state.gateReport = data;
+        renderGateReport(data);
+      } catch (err) {
+        el("gate-error").textContent = err.message;
+        el("gate-error").classList.remove("hidden");
+      } finally {
+        setButtonBusy(btn, false);
+      }
+    });
+
+    function getPlainEnglishBugInfo(group) {
+      const sig = group.signature;
+      const rep = group.representative_case || {};
+      const diffs = rep.field_diffs || [];
+      const diffMap = {};
+      for (const d of diffs) diffMap[d.field] = d;
+      const lOut = (rep.legacy_result && rep.legacy_result.output) || {};
+      const mOut = (rep.migrated_result && rep.migrated_result.output) || {};
+
+      if (sig === "ROUNDING_DRIFT") {
+        let title = "Lost Sub-Rupee Precision on Rounding";
+        const totalDiff = diffMap.total || diffMap.tds_amount || diffMap.net_payable;
+        if (totalDiff && typeof totalDiff.legacy === "number" && typeof totalDiff.migrated === "number") {
+          const delta = Math.abs(totalDiff.legacy - totalDiff.migrated).toFixed(2);
+          title = `Lost \u20B9${delta} on Fractional Paise Rounding`;
+        }
+        return {
+          title,
+          legacySummary: lOut.total !== undefined ? `Total: \u20B9${lOut.total}` : (lOut.tds_amount !== undefined ? `TDS: \u20B9${lOut.tds_amount}` : null),
+          migratedSummary: mOut.total !== undefined ? `Total: \u20B9${mOut.total}` : (mOut.tds_amount !== undefined ? `TDS: \u20B9${mOut.tds_amount}` : null),
+        };
+      }
+
+      if (sig === "BOUNDARY_SLAB_MISMATCH") {
+        if (diffMap.gst_rate_pct) {
+          return {
+            title: "Wrong GST Rate at Exact \u20B91,000 Boundary",
+            legacySummary: `\u20B9${lOut.total} (${lOut.gst_rate_pct}% GST)`,
+            migratedSummary: `\u20B9${mOut.total} (${mOut.gst_rate_pct}% GST)`,
+          };
+        }
+        if (diffMap.tds_rate_pct) {
+          return {
+            title: "Dropped 20% Penalty Rate for Missing / Invalid PAN",
+            legacySummary: `${lOut.tds_rate_pct}% TDS (\u20B9${lOut.tds_amount})`,
+            migratedSummary: `${mOut.tds_rate_pct}% TDS (\u20B9${mOut.tds_amount})`,
+          };
+        }
+        if (diffMap.settlement_window) {
+          return {
+            title: "Off-by-One NEFT Settlement Cut-off Hour",
+            legacySummary: `Window: ${lOut.settlement_window}`,
+            migratedSummary: `Window: ${mOut.settlement_window}`,
+          };
+        }
+        if (diffMap.fee_amount) {
+          return {
+            title: "Wrong UPI Fee Applied at \u20B92,000 Boundary",
+            legacySummary: `Fee: \u20B9${lOut.fee_amount} (Net \u20B9${lOut.net_amount})`,
+            migratedSummary: `Fee: \u20B9${mOut.fee_amount} (Net \u20B9${mOut.net_amount})`,
+          };
+        }
+        return { title: "Wrong Tier / Boundary Condition", legacySummary: null, migratedSummary: null };
+      }
+
+      if (sig === "SWALLOWED_EXCEPTION") {
+        const lExc = rep.legacy_result ? `${rep.legacy_result.exception_type}("${rep.legacy_result.exception_message}")` : "Raised Error";
+        return {
+          title: "Silently Accepted Invalid Input (Swallowed Error)",
+          legacySummary: `Rejected with ${lExc}`,
+          migratedSummary: `Silently returned ${JSON.stringify(mOut)}`,
+        };
+      }
+
+      if (sig === "UNEXPECTED_EXCEPTION") {
+        const mExc = rep.migrated_result ? `${rep.migrated_result.exception_type}` : "Exception";
+        return {
+          title: `Crashed with ${mExc} on Edge Input`,
+          legacySummary: "Handled gracefully",
+          migratedSummary: `Crashed (${mExc})`,
+        };
+      }
+
+      if (sig === "VOLATILE_BIJECTION_VIOLATION") {
+        return {
+          title: "Reused or Invalid Random ID / Timestamp",
+          legacySummary: "Unique valid ID per call",
+          migratedSummary: "Reused or malformed ID detected",
+        };
+      }
+
+      return { title: group.title || "Output Mismatch Detected", legacySummary: null, migratedSummary: null };
+    }
+
+    function formatInputPills(inputObj) {
+      return Object.entries(inputObj || {})
+        .map(([k, v]) => `<span class="border border-[#dedede] bg-[#fbf8f1] px-2 py-0.5 font-mono text-[11px] font-medium text-[#0d0d0d]"><span class="text-[#606060]">${escapeHtml(k)}</span> = ${escapeHtml(JSON.stringify(v))}</span>`)
+        .join(" ");
+    }
+
+    function renderComparisonBox(resObj, diffFieldsSet, volatileSet, side) {
+      if (!resObj.ok) {
+        return `<div class="border border-rose-600 bg-rose-50 p-3 font-mono text-xs text-rose-900">
+          Raised <span class="font-bold">${escapeHtml(resObj.exception_type)}</span>: ${escapeHtml(resObj.exception_message || "")}
+        </div>`;
+      }
+      const out = resObj.output;
+      if (!out || typeof out !== "object") {
+        return `<pre class="font-mono text-xs text-[#0d0d0d]">${escapeHtml(JSON.stringify(out, null, 2))}</pre>`;
+      }
+      const entries = Object.entries(out).filter(([k]) => !volatileSet.has(k));
+      const lines = entries.map(([k, v]) => {
+        const isDiff = diffFieldsSet.has(k);
+        const cls = isDiff
+          ? (side === "legacy"
+              ? "bg-emerald-50 text-emerald-950 border-l-2 border-emerald-600 pl-2 -ml-2 font-semibold"
+              : "bg-rose-50 text-rose-950 border-l-2 border-[#f9922f] pl-2 -ml-2 font-semibold")
+          : "text-[#606060]";
+        return `<div class="${cls} py-0.5 flex items-center justify-between gap-2">
+          <span>"${escapeHtml(k)}"</span>
+          <span class="font-semibold text-[#0d0d0d]">${escapeHtml(JSON.stringify(v))}</span>
+        </div>`;
+      });
+      return `<div class="border border-[#dedede] bg-[#fbf8f1] p-3 font-mono text-[11.5px] leading-relaxed space-y-0.5">${lines.join("")}</div>`;
+    }
+
+    function renderGateReport(report) {
+      el("gate-results").classList.remove("hidden");
+      el("btn-download-receipt").disabled = false;
+
+      const passed = report.status === "GATE_PASSED";
+      const banner = el("gate-banner");
+      const title = el("gate-banner-title");
+      const sub = el("gate-banner-sub");
+
+      if (passed) {
+        banner.className = "flex flex-col gap-3 border border-emerald-700 bg-emerald-50 p-5 md:flex-row md:items-center md:justify-between";
+        title.className = "font-editorial text-[30px] leading-[1.1] text-emerald-950";
+        title.textContent = `Safe to Merge \u2014 ${report.passed_cases_count}/${report.total_cases_tested} Edge Cases Match Legacy Behavior`;
+        sub.className = "mt-1 text-xs text-emerald-900";
+        sub.textContent = "All tax slabs, rounding precision, and validation rules match the original legacy implementation.";
+        el("btn-copy-prompt").classList.add("hidden");
+        el("btn-copy-prompt").classList.remove("inline-flex");
+      } else {
+        banner.className = "flex flex-col gap-3 border border-[#0d0d0d] bg-[#fbf8f1] p-5 md:flex-row md:items-center md:justify-between";
+        title.className = "font-editorial text-[30px] leading-[1.1] text-[#0d0d0d]";
+        title.textContent = `${report.root_cause_count} Hidden Bug${report.root_cause_count === 1 ? "" : "s"} Caught Across ${report.total_cases_tested} Edge Cases`;
+        sub.className = "mt-1 text-xs text-[#606060]";
+        sub.textContent = `${report.failed_cases_count} failing edge-case runs grouped into ${report.root_cause_count} distinct root causes.`;
+        el("btn-copy-prompt").classList.remove("hidden");
+        el("btn-copy-prompt").classList.add("inline-flex");
+        el("btn-copy-prompt").disabled = false;
+      }
+
+      const vol = report.normalized_volatile_fields || {};
+      const volatileSet = new Set(vol.fields || []);
+      const volPill = el("volatile-match-pill");
+      if (vol.bijective_match) {
+        volPill.className = "inline-flex items-center border border-[#dedede] bg-white px-3.5 py-2 text-xs font-semibold text-[#0d0d0d] shrink-0";
+        volPill.textContent = "Random IDs & Timestamps Auto-Ignored (0 False Alarms)";
+      } else {
+        volPill.className = "inline-flex items-center border border-rose-600 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-900 shrink-0";
+        volPill.textContent = "Warning: Random ID / Timestamp Integrity Violation";
+      }
+
+      const groups = report.root_cause_groups || [];
+      el("root-cause-list").innerHTML = groups.map((g, idx) => {
+        const rep = g.representative_case || {};
+        const info = getPlainEnglishBugInfo(g);
+        const diffSet = new Set((rep.field_diffs || []).map((d) => d.field));
+
+        return `
+          <div class="border border-[#dedede] bg-white">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#dedede] bg-[#f6f3ea] px-4 py-3">
+              <div class="flex flex-wrap items-center gap-2.5">
+                <span class="bg-[#f9922f] px-2.5 py-0.5 text-[10px] font-bold uppercase text-[#0d0d0d]">Bug ${idx + 1}</span>
+                <h4 class="text-sm font-bold text-[#0d0d0d]">${escapeHtml(info.title)}</h4>
+              </div>
+              <div class="flex items-center gap-2 text-[11px]">
+                <span class="bg-[#edeae1] px-2.5 py-0.5 font-mono font-semibold text-[#0d0d0d]">${escapeHtml(g.violated_invariant_id)}</span>
+                <span class="border border-[#dedede] bg-white px-2.5 py-0.5 font-semibold text-[#606060]">${g.count} failing case${g.count === 1 ? "" : "s"}</span>
+              </div>
+            </div>
+
+            <div class="p-4 space-y-3.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-xs font-bold text-[#0d0d0d]">Test Input:</span>
+                ${formatInputPills(rep.input)}
+              </div>
+
+              <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
+                <div class="space-y-1.5">
+                  <div class="text-xs font-bold text-emerald-800">
+                    Old Code Returned${info.legacySummary ? `: <span class="font-mono text-[#0d0d0d]">${escapeHtml(info.legacySummary)}</span>` : ""}
+                  </div>
+                  ${renderComparisonBox(rep.legacy_result || {}, diffSet, volatileSet, "legacy")}
+                </div>
+                <div class="space-y-1.5">
+                  <div class="text-xs font-bold text-[#ee7501]">
+                    New AI Code Returned${info.migratedSummary ? `: <span class="font-mono text-[#0d0d0d]">${escapeHtml(info.migratedSummary)}</span>` : ""}
+                  </div>
+                  ${renderComparisonBox(rep.migrated_result || {}, diffSet, volatileSet, "migrated")}
+                </div>
+              </div>
+
+              <p class="text-[11px] text-[#606060]">
+                Rule violated: ${escapeHtml(g.violated_invariant_rule)}
+                ${volatileSet.size ? ` &bull; Auto-ignored fields: ${Array.from(volatileSet).map(escapeHtml).join(", ")}` : ""}
+              </p>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const receipt = report.receipt || {};
+      const hashes = receipt.hashes || {};
+      el("receipt-timestamp").textContent = receipt.generated_at ? `Signed ${receipt.generated_at}` : "";
+      const hashEntries = [
+        ["Legacy Code SHA-256", hashes.legacy_code_sha256],
+        ["New Code SHA-256", hashes.migrated_code_sha256],
+        ["Rules SHA-256", hashes.invariants_sha256],
+        ["Edge Cases SHA-256", hashes.test_corpus_sha256],
+        ["Proof Signature", hashes.receipt_signature_sha256],
+      ];
+      el("receipt-hashes").innerHTML = hashEntries.map(([label, val]) => `
+        <div class="border border-[#dedede] bg-[#fbf8f1] p-2.5">
+          <div class="font-sans text-[10px] font-bold uppercase tracking-wider text-[#606060]">${label}</div>
+          <div class="mt-0.5 truncate text-[#0d0d0d]" title="${escapeHtml(val || "")}">${escapeHtml((val || "").slice(0, 18))}...</div>
+        </div>
+      `).join("");
+    }
+
+    el("btn-copy-prompt").addEventListener("click", async () => {
+      if (!state.gateReport?.root_cause_groups?.length) return;
+      const r = state.gateReport;
+      const lines = [
+        `Fix the Python migrated function \`${r.migrated_entrypoint}\` so it is 100% behaviorally equivalent to \`${r.legacy_entrypoint}\` and passes BehavLock (${r.total_cases_tested} boundary cases).`,
+        "",
+        "Violated Business Invariants & Minimal Failing Counterexamples:",
+      ];
+      for (const g of r.root_cause_groups) {
+        const rep = g.representative_case || {};
+        lines.push(`- [${g.violated_invariant_id}] ${g.signature}: ${g.violated_invariant_rule}`);
+        lines.push(`  Minimal failing input: ${JSON.stringify(rep.input)}`);
+        lines.push(`  Expected legacy result: ${JSON.stringify(rep.legacy_result)}`);
+        lines.push(`  Actual migrated result: ${JSON.stringify(rep.migrated_result)}`);
+      }
+      lines.push("", "Preserve all volatile fields with valid UUID/ISO-8601 format and 1:1 bijective uniqueness.");
+
+      try {
+        await navigator.clipboard.writeText(lines.join("\n"));
+        showToast("Copied fix prompt for Antigravity");
+      } catch {
+        showToast("Clipboard permission denied");
+      }
+    });
+
+    el("btn-download-receipt").addEventListener("click", () => {
+      if (!state.gateReport?.receipt) return;
+      const blob = new Blob([JSON.stringify(state.gateReport.receipt, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `behavlock-receipt-${state.currentFixtureId}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast("Downloaded SHA-256 Proof Receipt");
+    });
+
+    initDashboard();
+  </script>
+</body>
+</html>
