@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BehavLock &mdash; MCP Server Integration</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg" />
+  <link rel="icon" type="image/png" href="/static/favicon.png" />
+  <link rel="shortcut icon" href="/favicon.ico" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,200;0,6..72,300;0,6..72,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        borderRadius: {
+          none: '0px', DEFAULT: '0px', sm: '0px', md: '0px', lg: '0px', xl: '0px', '2xl': '0px', full: '0px',
+        },
+        extend: {
+          fontFamily: {
+            serif: ['"Newsreader"', 'Georgia', 'serif'],
+            sans: ['"Plus Jakarta Sans"', 'Arial', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    *, *::before, *::after {
+      border-radius: 0px !important;
+    }
+    body {
+      background-color: #fbf8f1;
+      color: #0d0d0d;
+      font-family: 'Plus Jakarta Sans', Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .font-editorial {
+      font-family: 'Newsreader', Georgia, serif;
+      font-weight: 200;
+    }
+    .navbar-shadow {
+      box-shadow: 0 1px 0 0 #485768;
+    }
+    .btn-dark-surface {
+      background-color: #ffffff;
+      color: #0d0d0d;
+      border: 1px solid #ffffff;
+      transition: background-color 0.18s ease, border-color 0.18s ease;
+    }
+    .btn-dark-surface:hover {
+      background-color: #f9922f;
+      border-color: #f9922f;
+      color: #0d0d0d;
+    }
+    .btn-orange-surface {
+      background-color: #f9922f;
+      color: #0d0d0d;
+      border: 1px solid #f9922f;
+      transition: background-color 0.18s ease, border-color 0.18s ease;
+    }
+    .btn-orange-surface:hover {
+      background-color: #ee7501;
+      border-color: #ee7501;
+      color: #000000;
+    }
+    .btn-light-surface {
+      background-color: #0d0d0d;
+      color: #ffffff;
+      border: 1px solid #0d0d0d;
+      transition: background-color 0.18s ease, border-color 0.18s ease;
+    }
+    .btn-light-surface:hover {
+      background-color: #3c3c3c;
+      border-color: #3c3c3c;
+    }
+    .grid-texture-obsidian {
+      background-color: #000000;
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+      background-size: 36px 36px;
+    }
+    .grid-texture-cream {
+      background-color: #edeae1;
+      background-image:
+        linear-gradient(to right, rgba(13, 13, 13, 0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(13, 13, 13, 0.05) 1px, transparent 1px);
+      background-size: 32px 32px;
+    }
+    .grid-texture-navy {
+      background-color: #141c25;
+      background-image:
+        linear-gradient(to right, rgba(175, 191, 211, 0.07) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(175, 191, 211, 0.07) 1px, transparent 1px);
+      background-size: 32px 32px;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-[#fbf8f1] text-[#0d0d0d] selection:bg-[#f9922f] selection:text-[#0d0d0d]">
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2.5 border border-[#485768] bg-[#000000] px-4 py-3 text-xs font-semibold text-white shadow-2xl">
+    <span class="h-2 w-2 bg-[#f9922f]"></span>
+    <span id="toast-msg">Copied to clipboard</span>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 0. ANNOUNCEMENT BAR (#f9922f Blaze Orange)                            -->
+  <!-- ===================================================================== -->
+  <div id="announcement-bar" class="relative bg-[#f9922f] text-[#0d0d0d]">
+    <div class="mx-auto flex max-w-[1440px] items-center justify-center px-10 py-2 text-center text-[11px] uppercase tracking-[0.04em] leading-[1.5]">
+      <a href="#quickstart" class="hover:underline">
+        PUBLIC STREAMABLE HTTP MCP ENDPOINT LIVE &mdash; CONNECT GOOGLE ANTIGRAVITY WITH ZERO REPO CLONING
+      </a>
+    </div>
+    <button id="close-banner" type="button" aria-label="Dismiss announcement"
+      class="absolute right-5 top-1/2 -translate-y-1/2 flex h-[26px] w-[26px] items-center justify-center text-sm font-bold text-[#0d0d0d] hover:bg-black/10">
+      &times;
+    </button>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 1. STICKY NAVBAR (#000000, 69px, 1px #485768 bottom hairline)         -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-50 h-[69px] bg-[#000000] text-white navbar-shadow">
+    <div class="mx-auto flex h-full max-w-[1440px] items-center justify-between px-5 lg:px-10">
+      <a href="/" class="flex items-center gap-3">
+        <svg class="h-7 w-7 text-white" viewBox="0 0 32 32" fill="none">
+          <path d="M5 26L11 6H15L9 26H5Z" fill="currentColor" />
+          <path d="M12 26L18 6H22L16 26H12Z" fill="currentColor" />
+          <path d="M19 26L25 6H29L23 26H19Z" fill="#f9922f" />
+        </svg>
+        <span class="text-[20px] font-semibold tracking-tight text-white">BehavLock</span>
+      </a>
+
+      <nav class="hidden lg:flex items-center h-full">
+        <a href="/#platform" class="flex h-full items-center px-5 text-[14px] tracking-[-0.0246rem] text-white/80 hover:text-[#f9922f] transition">
+          Overview
+        </a>
+        <a href="/#trifecta" class="flex h-full items-center px-5 text-[14px] tracking-[-0.0246rem] text-white/80 hover:text-[#f9922f] transition">
+          Architecture
+        </a>
+        <a href="/demo" class="flex h-full items-center px-5 text-[14px] tracking-[-0.0246rem] text-white/80 hover:text-[#f9922f] transition">
+          Live Workbench
+        </a>
+        <a href="/mcp" class="relative flex h-full items-center gap-2 px-5 text-[14px] font-semibold tracking-[-0.0246rem] text-[#f9922f]">
+          <span class="h-2 w-2 bg-[#f9922f]"></span>
+          <span>MCP Server</span>
+          <span class="absolute bottom-0 left-0 right-0 h-[2px] bg-[#f9922f]"></span>
+        </a>
+      </nav>
+
+      <div class="flex items-center gap-3">
+        <a href="/mcp" class="lg:hidden inline-flex h-[39px] items-center justify-center border border-[#f9922f] px-3 text-xs font-semibold text-[#f9922f]">
+          MCP
+        </a>
+        <a href="/demo" class="btn-dark-surface inline-flex h-[39px] items-center justify-center px-3.5 text-[13px] font-semibold">
+          Launch Live Demo
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- =================================================================== -->
+    <!-- 2. HERO SECTION (#000000 Obsidian Ground)                           -->
+    <!-- =================================================================== -->
+    <section class="relative overflow-hidden grid-texture-obsidian border-b border-[#262626] py-14 text-white lg:py-20">
+      <div class="mx-auto max-w-[1280px] px-5 lg:px-10">
+        <div class="max-w-[920px] space-y-6">
+          <div class="inline-flex items-center gap-2.5 border border-[#262626] bg-[#141c25] px-3.5 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-[#f9922f]">
+            <span class="h-2 w-2 bg-[#f9922f]"></span>
+            <span>MODEL CONTEXT PROTOCOL &bull; GOOGLE ANTIGRAVITY READY</span>
+          </div>
+
+          <h1 class="font-editorial text-[42px] leading-[1.04] tracking-[-0.015em] text-white sm:text-[60px] lg:text-[72px]">
+            Verify AI Migrations Without Leaving Your IDE.
+          </h1>
+
+          <p class="max-w-[700px] text-[16px] leading-[1.55] text-[#dedede] sm:text-[18px]">
+            Plug BehavLock directly into <strong class="text-white font-semibold">Google Antigravity</strong>, Cursor, or any MCP-compatible coding agent. Mine hidden legacy invariants, run 42-case dual-sandbox equivalence diffs, and auto-heal sub-rupee rounding or slab bugs before a PR is ever opened.
+          </p>
+
+          <div class="flex flex-wrap items-center gap-4 pt-2">
+            <a href="#quickstart" class="btn-orange-surface inline-flex h-[48px] items-center justify-center px-6 text-sm font-semibold">
+              Install in 30 Seconds &darr;
+            </a>
+            <a href="/download/mcp_server.py" download="behavlock_mcp_server.py"
+              class="inline-flex h-[48px] items-center justify-center border border-[#262626] bg-[#141c25] px-6 text-sm font-semibold text-white transition hover:border-[#f9922f] hover:text-[#f9922f]">
+              Download Stdio Client (.py)
+            </a>
+          </div>
+        </div>
+
+        <!-- Live Endpoint Status Strip -->
+        <div class="mt-12 grid grid-cols-1 border border-[#262626] bg-[#0d0d0d] lg:grid-cols-12">
+          <div class="lg:col-span-7 flex flex-wrap items-center justify-between gap-3 border-b border-[#262626] p-4 lg:border-b-0 lg:border-r">
+            <div class="flex items-center gap-3 min-w-0">
+              <span id="endpoint-health-dot" class="h-2.5 w-2.5 shrink-0 bg-[#f9922f]"></span>
+              <div class="min-w-0">
+                <div class="font-mono text-[10px] uppercase tracking-wider text-[#979797]">Public Streamable HTTP Endpoint</div>
+                <div class="truncate font-mono text-xs sm:text-sm font-semibold text-white">https://behavlock-bg25.onrender.com/api/mcp</div>
+              </div>
+            </div>
+            <button type="button" data-copy="https://behavlock-bg25.onrender.com/api/mcp" data-copy-label="Endpoint URL copied"
+              class="copy-btn border border-[#262626] bg-[#141c25] px-3 py-1.5 font-mono text-[11px] font-semibold text-white transition hover:border-[#f9922f] hover:text-[#f9922f]">
+              COPY URL
+            </button>
+          </div>
+
+          <div class="lg:col-span-5 grid grid-cols-3 divide-x divide-[#262626]">
+            <div class="p-4">
+              <div class="font-mono text-[10px] uppercase tracking-wider text-[#979797]">Transport</div>
+              <div class="mt-1 font-mono text-xs font-semibold text-white">Streamable HTTP</div>
+            </div>
+            <div class="p-4">
+              <div class="font-mono text-[10px] uppercase tracking-wider text-[#979797]">Server Status</div>
+              <div id="endpoint-health-text" class="mt-1 font-mono text-xs font-semibold text-[#f9922f]">CHECKING...</div>
+            </div>
+            <div class="p-4">
+              <div class="font-mono text-[10px] uppercase tracking-wider text-[#979797]">Exposed Tools</div>
+              <div class="mt-1 font-mono text-xs font-semibold text-[#10B981]">2 ACTIVE</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 3. 2-TAB QUICKSTART INSTALLATION CARD (#FBF8F1 Warm Cream Ground)   -->
+    <!-- =================================================================== -->
+    <section id="quickstart" class="border-b border-[#d7d4cb] bg-[#fbf8f1] py-16 lg:py-20">
+      <div class="mx-auto max-w-[1280px] px-5 lg:px-10 space-y-10">
+        <div class="max-w-[740px] space-y-3">
+          <div class="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-[#ee7501]">
+            01 &bull; ZERO-CLONE INSTALLATION
+          </div>
+          <h2 class="font-editorial text-[36px] leading-[1.08] text-[#0d0d0d] sm:text-[52px]">
+            Connect BehavLock to Google Antigravity in one config block.
+          </h2>
+          <p class="text-[15px] leading-[1.55] text-[#606060]">
+            Choose the zero-install remote URL for instant verification over HTTPS, or download the standalone <code class="bg-[#edeae1] px-1.5 py-0.5 font-mono text-xs text-[#0d0d0d]">stdio</code> script for local or air-gapped workflows.
+          </p>
+        </div>
+
+        <div class="border border-[#d7d4cb] bg-white">
+          <!-- Tab Header -->
+          <div class="grid grid-cols-1 border-b border-[#d7d4cb] bg-[#edeae1] sm:grid-cols-2" role="tablist">
+            <button type="button" data-install-tab="remote"
+              class="install-tab flex items-center justify-between border-b-2 border-[#f9922f] bg-white px-6 py-4 text-left text-xs font-bold uppercase tracking-wider text-[#0d0d0d]">
+              <span class="flex items-center gap-2.5">
+                <span class="h-2.5 w-2.5 bg-[#f9922f]"></span>
+                <span>Tab 1 &mdash; Zero-Install Remote URL</span>
+              </span>
+              <span class="bg-[#10B981] px-2 py-0.5 font-mono text-[10px] font-bold text-[#000000]">RECOMMENDED</span>
+            </button>
+            <button type="button" data-install-tab="stdio"
+              class="install-tab flex items-center justify-between border-t border-[#d7d4cb] border-b-2 border-b-transparent bg-[#edeae1] px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-[#606060] hover:text-[#0d0d0d] sm:border-t-0 sm:border-l">
+              <span class="flex items-center gap-2.5">
+                <span class="h-2.5 w-2.5 bg-[#485768]"></span>
+                <span>Tab 2 &mdash; Local Stdio Setup</span>
+              </span>
+              <span class="border border-[#d7d4cb] bg-[#fbf8f1] px-2 py-0.5 font-mono text-[10px] text-[#606060]">OFFLINE / LOCAL</span>
+            </button>
+          </div>
+
+          <!-- Tab 1 Panel: Zero-Install Remote URL -->
+          <div id="install-panel-remote" class="p-6 sm:p-8 space-y-8">
+            <!-- 3 Architectural Steps -->
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+              <div class="border border-[#d7d4cb] bg-[#fbf8f1] p-4 space-y-1.5">
+                <div class="font-mono text-[11px] font-bold text-[#ee7501]">STEP 01</div>
+                <div class="text-sm font-bold text-[#0d0d0d]">Open MCP Config</div>
+                <p class="text-xs leading-relaxed text-[#606060]">
+                  Open <code class="bg-[#edeae1] px-1 py-0.5 font-mono text-[11px] text-[#0d0d0d]">~/.gemini/config/mcp_config.json</code> (or Antigravity &rarr; Plugins Manager &rarr; Manage MCP Servers).
+                </p>
+              </div>
+              <div class="border border-[#d7d4cb] bg-[#fbf8f1] p-4 space-y-1.5">
+                <div class="font-mono text-[11px] font-bold text-[#ee7501]">STEP 02</div>
+                <div class="text-sm font-bold text-[#0d0d0d]">Paste Remote URL JSON</div>
+                <p class="text-xs leading-relaxed text-[#606060]">
+                  Add the <code class="bg-[#edeae1] px-1 py-0.5 font-mono text-[11px] text-[#0d0d0d]">behavlock</code> server entry below. No Python packages, Docker, or git clone required.
+                </p>
+              </div>
+              <div class="border border-[#d7d4cb] bg-[#fbf8f1] p-4 space-y-1.5">
+                <div class="font-mono text-[11px] font-bold text-[#ee7501]">STEP 03</div>
+                <div class="text-sm font-bold text-[#0d0d0d]">Refresh MCP Servers</div>
+                <p class="text-xs leading-relaxed text-[#606060]">
+                  Reload MCP servers in your IDE. Your agent immediately gains <code class="bg-[#edeae1] px-1 py-0.5 font-mono text-[11px] text-[#0d0d0d]">extract_legacy_invariants</code> &amp; <code class="bg-[#edeae1] px-1 py-0.5 font-mono text-[11px] text-[#0d0d0d]">verify_code_migration</code>.
+                </p>
+              </div>
+            </div>
+
+            <!-- JSON Code Block + 1-click Copy -->
+            <div class="border border-[#262626] bg-[#000000] text-white">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#262626] bg-[#141c25] px-4 py-2.5">
+                <div class="flex items-center gap-2">
+                  <span class="h-2 w-2 bg-[#10B981]"></span>
+                  <span class="font-mono text-xs font-semibold text-white">~/.gemini/config/mcp_config.json</span>
+                </div>
+                <button type="button" id="btn-copy-remote-json"
+                  class="btn-orange-surface px-3 py-1 font-mono text-[11px] font-bold">
+                  COPY JSON
+                </button>
+              </div>
+              <pre id="remote-json-code" class="overflow-x-auto p-5 font-mono text-xs leading-relaxed text-[#f5f5f5]">{
+  "mcpServers": {
+    "behavlock": {
+      "url": "https://behavlock-bg25.onrender.com/api/mcp"
+    }
+  }
+}</pre>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-4 border border-[#d7d4cb] bg-[#edeae1] px-4 py-3 text-xs text-[#0d0d0d]">
+              <span>
+                <strong>How remote execution works:</strong> Antigravity passes raw <code class="font-mono">legacy_code</code> and <code class="font-mono">migrated_code</code> strings directly over Streamable HTTP&mdash;BehavLock never needs access to your local filesystem.
+              </span>
+              <span class="font-mono text-[11px] font-semibold text-[#141c25]">ZERO CLONE &bull; ZERO PIP INSTALL</span>
+            </div>
+          </div>
+
+          <!-- Tab 2 Panel: Local Stdio Setup -->
+          <div id="install-panel-stdio" class="hidden p-6 sm:p-8 space-y-6">
+            <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+              <div class="lg:col-span-5 space-y-4 border border-[#d7d4cb] bg-[#fbf8f1] p-5">
+                <div class="font-mono text-[11px] font-bold uppercase tracking-wider text-[#ee7501]">STEP 01 &bull; DOWNLOAD CLIENT</div>
+                <h3 class="font-editorial text-[26px] leading-[1.1] text-[#0d0d0d]">Standalone Python Stdio Bridge</h3>
+                <p class="text-xs leading-relaxed text-[#606060]">
+                  Ideal if you want the MCP server to read large files directly from your local disk via <code class="font-mono text-[#0d0d0d]">legacy_file_path</code> or point at a local BehavLock instance.
+                </p>
+                <a href="/download/mcp_server.py" download="behavlock_mcp_server.py"
+                  class="btn-light-surface inline-flex h-[44px] w-full items-center justify-center gap-2 px-4 text-xs font-semibold">
+                  <span>Download behavlock_mcp_server.py</span>
+                  <span>&darr;</span>
+                </a>
+
+                <div class="pt-2 space-y-2">
+                  <div class="font-mono text-[11px] font-bold uppercase tracking-wider text-[#0d0d0d]">STEP 02 &bull; INSTALL DEPENDENCIES</div>
+                  <div class="flex items-center justify-between border border-[#262626] bg-[#000000] px-3.5 py-2.5 text-white">
+                    <code class="font-mono text-xs text-[#f9922f]">pip install mcp httpx</code>
+                    <button type="button" data-copy="pip install mcp httpx" data-copy-label="pip command copied"
+                      class="copy-btn border border-[#262626] bg-[#141c25] px-2.5 py-1 font-mono text-[10px] font-semibold text-white hover:border-[#f9922f]">
+                      COPY
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="lg:col-span-7 border border-[#262626] bg-[#000000] text-white flex flex-col">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#262626] bg-[#141c25] px-4 py-2.5">
+                  <div class="flex items-center gap-2">
+                    <span class="h-2 w-2 bg-[#f9922f]"></span>
+                    <span class="font-mono text-xs font-semibold text-white">STEP 03 &bull; mcp_config.json (Stdio)</span>
+                  </div>
+                  <button type="button" id="btn-copy-stdio-json"
+                    class="btn-orange-surface px-3 py-1 font-mono text-[11px] font-bold">
+                    COPY JSON
+                  </button>
+                </div>
+                <pre id="stdio-json-code" class="flex-1 overflow-x-auto p-5 font-mono text-xs leading-relaxed text-[#f5f5f5]">{
+  "mcpServers": {
+    "behavlock": {
+      "command": "python",
+      "args": ["/absolute/path/to/behavlock_mcp_server.py"],
+      "env": {
+        "BEHAVLOCK_URL": "https://behavlock-bg25.onrender.com"
+      }
+    }
+  }
+}</pre>
+                <div class="border-t border-[#262626] bg-[#0d0d0d] px-4 py-2.5 font-mono text-[11px] text-[#afbfd3]">
+                  Tip: For 100% offline execution against your own local FastAPI server, set <span class="text-[#f9922f]">BEHAVLOCK_URL</span> to <span class="text-white">http://127.0.0.1:8080</span>.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 4. CLOSED-LOOP AGENT WORKFLOW DIAGRAM (#000000 Obsidian Ground)     -->
+    <!-- =================================================================== -->
+    <section class="border-b border-[#262626] bg-[#000000] py-16 text-white lg:py-24">
+      <div class="mx-auto max-w-[1280px] px-5 lg:px-10 space-y-12">
+        <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+          <div class="max-w-[680px] space-y-3">
+            <div class="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-[#f9922f]">
+              02 &bull; AUTONOMOUS VERIFICATION LOOP
+            </div>
+            <h2 class="font-editorial text-[36px] leading-[1.06] text-white sm:text-[52px]">
+              Closed-loop self-healing inside Antigravity.
+            </h2>
+          </div>
+          <p class="max-w-[420px] text-sm leading-relaxed text-[#afbfd3]">
+            Instead of trusting 5/5 happy-path unit tests, your coding agent loops against BehavLock&rsquo;s deterministic gate until every edge case matches legacy behavior.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 border border-[#262626] md:grid-cols-2 lg:grid-cols-4 divide-y divide-[#262626] md:divide-y-0 md:divide-x">
+          <!-- Block 01 -->
+          <div class="bg-[#0d0d0d] p-6 flex flex-col justify-between space-y-6">
+            <div class="space-y-4">
+              <div class="flex items-center justify-between">
+                <span class="bg-[#141c25] border border-[#262626] px-2.5 py-1 font-mono text-xs font-bold text-[#f9922f]">01</span>
+                <span class="font-mono text-[10px] uppercase tracking-wider text-[#979797]">IDE TRIGGER</span>
+              </div>
+              <h3 class="text-lg font-bold text-white">01. Prompt Agent</h3>
+              <p class="text-xs leading-relaxed text-[#dedede]">
+                Ask Antigravity to migrate a legacy Python module. The agent optionally calls <code class="font-mono text-[#f9922f]">extract_legacy_invariants</code> first to map all slab rules.
+              </p>
+            </div>
+            <div class="border-t border-[#262626] pt-3 font-mono text-[11px] text-[#afbfd3]">
+              Input: Legacy Python source
+            </div>
+          </div>
+
+          <!-- Block 02 -->
+          <div class="bg-[#0d0d0d] p-6 flex flex-col justify-between space-y-6">
+            <div class="space-y-4">
+              <div class="flex items-center justify-between">
+                <span class="bg-[#141c25] border border-[#262626] px-2.5 py-1 font-mono text-xs font-bold text-[#f9922f]">02</span>
+                <span class="font-mono text-[10px] uppercase tracking-wider text-[#EF4444]">GATE CHECK</span>
+              </div>
+              <h3 class="text-lg font-bold text-white">02. Auto-Verify via MCP</h3>
+              <p class="text-xs leading-relaxed text-[#dedede]">
+                After writing the rewrite, the agent invokes <code class="font-mono text-[#f9922f]">verify_code_migration</code> over HTTPS. BehavLock executes 42 adversarial cases side-by-side.
+              </p>
+            </div>
+            <div class="border-t border-[#262626] pt-3 font-mono text-[11px] text-[#EF4444]">
+              Catches &gt;= vs &gt;, float drift, null crashes
+            </div>
+          </div>
+
+          <!-- Block 03 -->
+          <div class="bg-[#0d0d0d] p-6 flex flex-col justify-between space-y-6">
+            <div class="space-y-4">
+              <div class="flex items-center justify-between">
+                <span class="bg-[#141c25] border border-[#262626] px-2.5 py-1 font-mono text-xs font-bold text-[#f9922f]">03</span>
+                <span class="font-mono text-[10px] uppercase tracking-wider text-[#f9922f]">AUTO-PATCH</span>
+              </div>
+              <h3 class="text-lg font-bold text-white">03. Self-Heal Diffs</h3>
+              <p class="text-xs leading-relaxed text-[#dedede]">
+                BehavLock collapses dozens of raw failures into minimal counterexamples (<code class="font-mono text-white">legacy vs migrated</code>). The agent patches the bug and re-runs the gate automatically.
+              </p>
+            </div>
+            <div class="border-t border-[#262626] pt-3 font-mono text-[11px] text-[#f9922f]">
+              Loop repeats until failed_cases == 0
+            </div>
+          </div>
+
+          <!-- Block 04 -->
+          <div class="bg-[#141c25] p-6 flex flex-col justify-between space-y-6">
+            <div class="space-y-4">
+              <div class="flex items-center justify-between">
+                <span class="bg-[#10B981] px-2.5 py-1 font-mono text-xs font-bold text-[#000000]">04</span>
+                <span class="font-mono text-[10px] uppercase tracking-wider text-[#10B981]">VERIFIED</span>
+              </div>
+              <h3 class="text-lg font-bold text-white">04. SHA-256 Receipt</h3>
+              <p class="text-xs leading-relaxed text-[#dedede]">
+                Once <code class="font-mono text-[#10B981]">GATE_PASSED</code> is returned, BehavLock seals both implementations, invariants, and all 42 edge cases with a cryptographic SHA-256 receipt.
+              </p>
+            </div>
+            <div class="border-t border-[#485768] pt-3 font-mono text-[11px] text-[#10B981]">
+              receipt_sha256: 42/42 PASSED
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 5. MCP TOOL REFERENCE CARDS (#FBF8F1 Warm Cream Ground)             -->
+    <!-- =================================================================== -->
+    <section class="border-b border-[#d7d4cb] bg-[#fbf8f1] py-16 lg:py-24">
+      <div class="mx-auto max-w-[1280px] px-5 lg:px-10 space-y-12">
+        <div class="max-w-[740px] space-y-3">
+          <div class="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-[#ee7501]">
+            03 &bull; TOOL SCHEMAS &amp; PAYLOADS
+          </div>
+          <h2 class="font-editorial text-[36px] leading-[1.08] text-[#0d0d0d] sm:text-[52px]">
+            Exposed MCP Tool Reference
+          </h2>
+          <p class="text-[15px] leading-[1.55] text-[#606060]">
+            Both tools accept raw Python source strings directly for zero-clone remote calls, while keeping optional file-path parameters for local <code class="bg-[#edeae1] px-1.5 py-0.5 font-mono text-xs text-[#0d0d0d]">stdio</code> setups.
+          </p>
+        </div>
+
+        <!-- Tool 1: extract_legacy_invariants -->
+        <article class="border border-[#d7d4cb] bg-white">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#d7d4cb] bg-[#edeae1] px-6 py-4">
+            <div class="flex items-center gap-3">
+              <span class="bg-[#0d0d0d] px-2.5 py-1 font-mono text-xs font-bold text-[#f9922f]">TOOL 01</span>
+              <h3 class="font-mono text-base sm:text-lg font-bold text-[#0d0d0d]">extract_legacy_invariants</h3>
+            </div>
+            <span class="border border-[#d7d4cb] bg-white px-3 py-1 font-mono text-[11px] font-semibold text-[#0d0d0d]">
+              PRE-MIGRATION ANALYSIS
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 divide-y divide-[#d7d4cb] lg:divide-y-0 lg:divide-x">
+            <div class="lg:col-span-6 p-6 space-y-5">
+              <div>
+                <div class="font-mono text-[10px] font-bold uppercase tracking-wider text-[#606060]">When the Agent Calls It</div>
+                <p class="mt-1.5 text-sm leading-relaxed text-[#0d0d0d]">
+                  Called <strong>before</strong> rewriting a legacy Python file so the agent sees every slab inequality, rounding convention (<code class="bg-[#edeae1] px-1 font-mono text-xs">ROUND_HALF_UP</code> vs float), required <code class="bg-[#edeae1] px-1 font-mono text-xs">ValueError</code> contract, and volatile field.
+                </p>
+              </div>
+
+              <div>
+                <div class="font-mono text-[10px] font-bold uppercase tracking-wider text-[#606060] mb-2">Input Schema</div>
+                <div class="border border-[#d7d4cb] divide-y divide-[#d7d4cb] font-mono text-xs">
+                  <div class="grid grid-cols-12 bg-[#fbf8f1] p-2.5 font-bold text-[#0d0d0d]">
+                    <div class="col-span-5">Parameter</div>
+                    <div class="col-span-3">Type</div>
+                    <div class="col-span-4">Notes</div>
+                  </div>
+                  <div class="grid grid-cols-12 p-2.5">
+                    <div class="col-span-5 font-semibold text-[#ee7501]">legacy_code</div>
+                    <div class="col-span-3 text-[#606060]">str</div>
+                    <div class="col-span-4 font-sans text-[#0d0d0d]">Raw Python source (recommended for remote)</div>
+                  </div>
+                  <div class="grid grid-cols-12 p-2.5">
+                    <div class="col-span-5 font-semibold text-[#0d0d0d]">legacy_file_path</div>
+                    <div class="col-span-3 text-[#606060]">str = ""</div>
+                    <div class="col-span-4 font-sans text-[#606060]">Optional local path (stdio only)</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="lg:col-span-6 bg-[#141c25] p-6 text-white space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="font-mono text-[11px] uppercase tracking-wider text-[#f9922f]">Output JSON Preview</span>
+                <span class="bg-[#000000] border border-[#262626] px-2 py-0.5 font-mono text-[10px] text-[#10B981]">200 OK</span>
+              </div>
+              <pre class="overflow-x-auto border border-[#262626] bg-[#000000] p-4 font-mono text-[11.5px] leading-relaxed text-[#dedede]">{
+  "status": "OK",
+  "model": "gemini-2.5-flash",
+  "invariants": [
+    {
+      "id": "INV-01",
+      "category": "INPUT_VALIDATION",
+      "rule_description": "Reject qty &lt;= 0 or None with ValueError"
+    },
+    {
+      "id": "INV-04",
+      "category": "BOUNDARY_SLAB",
+      "rule_description": "12% GST for subtotal &lt;= 1000.00; 18% strictly above"
+    }
+  ],
+  "volatile_fields": ["invoice_uuid", "generated_at"],
+  "adversarial_case_count": 42
+}</pre>
+            </div>
+          </div>
+        </article>
+
+        <!-- Tool 2: verify_code_migration -->
+        <article class="border border-[#d7d4cb] bg-white">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#d7d4cb] bg-[#edeae1] px-6 py-4">
+            <div class="flex items-center gap-3">
+              <span class="bg-[#f9922f] px-2.5 py-1 font-mono text-xs font-bold text-[#000000]">TOOL 02</span>
+              <h3 class="font-mono text-base sm:text-lg font-bold text-[#0d0d0d]">verify_code_migration</h3>
+            </div>
+            <span class="border border-[#d7d4cb] bg-white px-3 py-1 font-mono text-[11px] font-semibold text-[#0d0d0d]">
+              DUAL-SANDBOX EQUIVALENCE GATE
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 divide-y divide-[#d7d4cb] lg:divide-y-0 lg:divide-x">
+            <div class="lg:col-span-6 p-6 space-y-5">
+              <div>
+                <div class="font-mono text-[10px] font-bold uppercase tracking-wider text-[#606060]">When the Agent Calls It</div>
+                <p class="mt-1.5 text-sm leading-relaxed text-[#0d0d0d]">
+                  Called <strong>immediately after</strong> rewriting or patching a legacy function. Runs both versions concurrently in timeout-guarded subprocesses and returns <code class="bg-[#edeae1] px-1 font-mono text-xs">GATE_PASSED</code> or collapsed <code class="bg-[#edeae1] px-1 font-mono text-xs">root_cause_regressions</code>.
+                </p>
+              </div>
+
+              <div>
+                <div class="font-mono text-[10px] font-bold uppercase tracking-wider text-[#606060] mb-2">Input Schema</div>
+                <div class="border border-[#d7d4cb] divide-y divide-[#d7d4cb] font-mono text-xs">
+                  <div class="grid grid-cols-12 bg-[#fbf8f1] p-2.5 font-bold text-[#0d0d0d]">
+                    <div class="col-span-5">Parameter</div>
+                    <div class="col-span-3">Type</div>
+                    <div class="col-span-4">Notes</div>
+                  </div>
+                  <div class="grid grid-cols-12 p-2.5">
+                    <div class="col-span-5 font-semibold text-[#ee7501]">legacy_code</div>
+                    <div class="col-span-3 text-[#606060]">str</div>
+                    <div class="col-span-4 font-sans text-[#0d0d0d]">Original Python source</div>
+                  </div>
+                  <div class="grid grid-cols-12 p-2.5">
+                    <div class="col-span-5 font-semibold text-[#ee7501]">migrated_code</div>
+                    <div class="col-span-3 text-[#606060]">str</div>
+                    <div class="col-span-4 font-sans text-[#0d0d0d]">AI-rewritten Python source</div>
+                  </div>
+                  <div class="grid grid-cols-12 p-2.5">
+                    <div class="col-span-5 font-semibold text-[#0d0d0d]">legacy_file_path</div>
+                    <div class="col-span-3 text-[#606060]">str = ""</div>
+                    <div class="col-span-4 font-sans text-[#606060]">Optional local path (stdio)</div>
+                  </div>
+                  <div class="grid grid-cols-12 p-2.5">
+                    <div class="col-span-5 font-semibold text-[#0d0d0d]">migrated_file_path</div>
+                    <div class="col-span-3 text-[#606060]">str = ""</div>
+                    <div class="col-span-4 font-sans text-[#606060]">Optional local path (stdio)</div>
+                  </div>
+                  <div class="grid grid-cols-12 p-2.5">
+                    <div class="col-span-5 font-semibold text-[#0d0d0d]">sample_traces_json</div>
+                    <div class="col-span-3 text-[#606060]">str = "[]"</div>
+                    <div class="col-span-4 font-sans text-[#606060]">Optional I/O trace array</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Bijective Noise Cancellation Callout -->
+              <div class="border-l-4 border-[#10B981] bg-[#edeae1] p-4 space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <span class="font-mono text-[11px] font-bold uppercase tracking-wider text-[#0d0d0d]">Bijective Noise Cancellation</span>
+                  <span class="bg-[#10B981] px-2 py-0.5 font-mono text-[10px] font-bold text-[#000000]">0 FALSE ALARMS</span>
+                </div>
+                <p class="text-xs leading-relaxed text-[#0d0d0d]">
+                  Random UUIDs (<code class="font-mono">invoice_uuid</code>) and timestamps (<code class="font-mono">generated_at</code>) differ on every run. BehavLock validates UUID/ISO-8601 format and strict 1:1 uniqueness across all 42 calls via <code class="font-mono">volatile_bijective_ok</code>, ignoring harmless generation jitter while catching hardcoded IDs.
+                </p>
+              </div>
+            </div>
+
+            <div class="lg:col-span-6 bg-[#141c25] p-6 text-white flex flex-col space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="font-mono text-[11px] uppercase tracking-wider text-[#f9922f]">Response Preview</span>
+                <div class="flex border border-[#262626] bg-[#000000]" role="tablist">
+                  <button type="button" data-verdict-tab="failed"
+                    class="verdict-tab bg-[#EF4444] px-3 py-1 font-mono text-[10px] font-bold text-white">
+                    GATE_FAILED
+                  </button>
+                  <button type="button" data-verdict-tab="passed"
+                    class="verdict-tab px-3 py-1 font-mono text-[10px] font-semibold text-[#afbfd3] hover:text-white">
+                    GATE_PASSED
+                  </button>
+                </div>
+              </div>
+
+              <pre id="verdict-preview-failed" class="flex-1 overflow-x-auto border border-[#262626] bg-[#000000] p-4 font-mono text-[11.5px] leading-relaxed text-[#dedede]">{
+  "verdict": "GATE_FAILED",
+  "cases_tested": 42,
+  "passed_cases": 27,
+  "failed_cases": 15,
+  "volatile_fields_ignored": ["invoice_uuid", "generated_at"],
+  "volatile_bijective_ok": true,
+  "root_cause_regressions": [
+    {
+      "signature": "BOUNDARY_SLAB_MISMATCH",
+      "severity": "CRITICAL",
+      "minimal_failing_input": {"qty": 1, "unit_price": 1000.0},
+      "field_diffs": [
+        {"field": "gst_rate_pct", "legacy": 12, "migrated": 18},
+        {"field": "total", "legacy": 1120.0, "migrated": 1180.0}
+      ]
+    },
+    {
+      "signature": "ROUNDING_DRIFT",
+      "severity": "HIGH",
+      "minimal_failing_input": {"qty": 1, "unit_price": 30001.25},
+      "field_diffs": [
+        {"field": "total", "legacy": 35401.48, "migrated": 35401.47}
+      ]
+    }
+  ],
+  "receipt_sha256": "c761f0abc47654e22b286bab3e71c700..."
+}</pre>
+
+              <pre id="verdict-preview-passed" class="hidden flex-1 overflow-x-auto border border-[#262626] bg-[#000000] p-4 font-mono text-[11.5px] leading-relaxed text-[#dedede]">{
+  "verdict": "GATE_PASSED",
+  "cases_tested": 42,
+  "passed_cases": 42,
+  "failed_cases": 0,
+  "volatile_fields_ignored": ["invoice_uuid", "generated_at"],
+  "volatile_bijective_ok": true,
+  "mining_source": "gemini_gemini-2.5-flash",
+  "root_cause_regressions": [],
+  "receipt_sha256": "ffdb9fc7b9794f1180ab21ce985d1024b13e88c2..."
+}</pre>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 6. COPY-PASTE SAMPLE PROMPTS FOR ANTIGRAVITY (#141C25 Deep Navy)    -->
+    <!-- =================================================================== -->
+    <section class="grid-texture-navy border-b border-[#262626] py-16 text-white lg:py-24">
+      <div class="mx-auto max-w-[1280px] px-5 lg:px-10 space-y-10">
+        <div class="max-w-[740px] space-y-3">
+          <div class="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-[#f9922f]">
+            04 &bull; TEST IN ANTIGRAVITY IMMEDIATELY
+          </div>
+          <h2 class="font-editorial text-[36px] leading-[1.08] text-white sm:text-[52px]">
+            Ready-to-copy prompts for your IDE.
+          </h2>
+          <p class="text-[15px] leading-[1.55] text-[#dedede]">
+            Once you add BehavLock to <code class="bg-[#000000] border border-[#262626] px-1.5 py-0.5 font-mono text-xs text-[#f9922f]">mcp_config.json</code>, paste either prompt directly into Google Antigravity to watch the closed-loop verification run.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <!-- Prompt Card 1 -->
+          <div class="border border-[#485768] bg-[#000000] flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between border-b border-[#262626] bg-[#0d0d0d] px-5 py-3.5">
+                <div class="flex items-center gap-2.5">
+                  <span class="h-2.5 w-2.5 bg-[#f9922f]"></span>
+                  <span class="text-xs font-bold uppercase tracking-wider text-white">Prompt 01 &bull; Verify a Legacy Billing Migration</span>
+                </div>
+                <button type="button" id="btn-copy-prompt-1"
+                  class="btn-orange-surface px-3 py-1 font-mono text-[11px] font-bold">
+                  COPY PROMPT
+                </button>
+              </div>
+              <div class="p-5 space-y-3">
+                <p class="text-xs text-[#afbfd3]">
+                  Forces Antigravity to verify your rewritten GST/tax function against the original implementation via <code class="font-mono text-white">verify_code_migration</code> and auto-patch any regressions.
+                </p>
+                <pre id="sample-prompt-1" class="whitespace-pre-wrap border border-[#262626] bg-[#141c25] p-4 font-mono text-xs leading-relaxed text-[#f5f5f5]">Refactor my legacy Python billing function into clean modern Python, then call the BehavLock MCP tool `verify_code_migration` passing both `legacy_code` and `migrated_code` strings directly. If `verdict` is `GATE_FAILED`, inspect every item in `root_cause_regressions`, fix the migrated implementation, and re-run `verify_code_migration` until `GATE_PASSED` with 0 failed cases and return the `receipt_sha256`.</pre>
+              </div>
+            </div>
+          </div>
+
+          <!-- Prompt Card 2 -->
+          <div class="border border-[#485768] bg-[#000000] flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between border-b border-[#262626] bg-[#0d0d0d] px-5 py-3.5">
+                <div class="flex items-center gap-2.5">
+                  <span class="h-2.5 w-2.5 bg-[#10B981]"></span>
+                  <span class="text-xs font-bold uppercase tracking-wider text-white">Prompt 02 &bull; Extract Hidden Edge Cases First</span>
+                </div>
+                <button type="button" id="btn-copy-prompt-2"
+                  class="btn-orange-surface px-3 py-1 font-mono text-[11px] font-bold">
+                  COPY PROMPT
+                </button>
+              </div>
+              <div class="p-5 space-y-3">
+                <p class="text-xs text-[#afbfd3]">
+                  Runs <code class="font-mono text-white">extract_legacy_invariants</code> before touching any code so the agent knows every boundary threshold, exception contract, and volatile field up front.
+                </p>
+                <pre id="sample-prompt-2" class="whitespace-pre-wrap border border-[#262626] bg-[#141c25] p-4 font-mono text-xs leading-relaxed text-[#f5f5f5]">Before modifying this legacy Python function, call the BehavLock MCP tool `extract_legacy_invariants` with the raw source string in `legacy_code`. List every extracted business rule, boundary condition, rounding convention, exception requirement, and volatile output field, then rewrite the function preserving all of them and confirm equivalence with `verify_code_migration`.</pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- 7. FOOTER (#000000 Obsidian Ground)                                   -->
+  <!-- ===================================================================== -->
+  <footer class="bg-[#000000] pt-14 pb-10 text-white">
+    <div class="mx-auto max-w-[1440px] px-5 lg:px-10">
+      <div class="grid grid-cols-1 gap-10 lg:grid-cols-12">
+        <div class="lg:col-span-5 space-y-5">
+          <div class="flex items-center gap-2.5">
+            <svg class="h-6 w-6 text-white" viewBox="0 0 32 32" fill="none">
+              <path d="M5 26L11 6H15L9 26H5Z" fill="currentColor" />
+              <path d="M12 26L18 6H22L16 26H12Z" fill="currentColor" />
+              <path d="M19 26L25 6H29L23 26H19Z" fill="#f9922f" />
+            </svg>
+            <span class="text-lg font-semibold">BehavLock</span>
+          </div>
+          <h2 class="font-editorial text-[34px] leading-none tracking-[-0.08rem] sm:text-[44px]">
+            Migration to <span class="text-[#ee7501] block">Verified Equivalence</span>
+          </h2>
+        </div>
+
+        <div class="lg:col-span-7 lg:border-l lg:border-[#262626] lg:pl-10 grid grid-cols-2 gap-8 sm:grid-cols-3">
+          <div class="space-y-3">
+            <div class="border-b border-[#262626] pb-2 text-[12px] font-semibold uppercase text-white">Navigation</div>
+            <ul class="space-y-2 text-[14px] text-white/60">
+              <li><a href="/" class="hover:text-white">Overview</a></li>
+              <li><a href="/demo" class="hover:text-white">Live Workbench</a></li>
+              <li><a href="/mcp" class="text-[#f9922f] font-semibold">MCP Server</a></li>
+            </ul>
+          </div>
+          <div class="space-y-3">
+            <div class="border-b border-[#262626] pb-2 text-[12px] font-semibold uppercase text-white">MCP Downloads</div>
+            <ul class="space-y-2 font-mono text-[12px] text-white/60">
+              <li><a href="/download/mcp_server.py" download="behavlock_mcp_server.py" class="hover:text-white">behavlock_mcp_server.py</a></li>
+              <li><a href="#quickstart" class="hover:text-white">Remote URL Config</a></li>
+              <li><a href="#quickstart" class="hover:text-white">Local Stdio Config</a></li>
+            </ul>
+          </div>
+          <div class="space-y-3">
+            <div class="border-b border-[#262626] pb-2 text-[12px] font-semibold uppercase text-white">Endpoints</div>
+            <ul class="space-y-2 font-mono text-[12px] text-white/60">
+              <li><span class="text-[#f9922f]">POST /api/mcp</span></li>
+              <li><a href="/health" target="_blank" class="hover:text-white">GET /health</a></li>
+              <li><a href="/api/fixtures" target="_blank" class="hover:text-white">GET /api/fixtures</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-[#262626] pt-6 text-xs text-white/60">
+        <div>Model Context Protocol &bull; Streamable HTTP &amp; Stdio</div>
+        <div>2026 &copy; BehavLock. Behavioral-Equivalence Gate.</div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const el = (id) => document.getElementById(id);
+
+    function showToast(msg) {
+      const toast = el("toast");
+      el("toast-msg").textContent = msg;
+      toast.classList.remove("hidden");
+      toast.classList.add("flex");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        toast.classList.add("hidden");
+        toast.classList.remove("flex");
+      }, 2400);
+    }
+
+    async function copyText(text, label) {
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast(label || "Copied to clipboard");
+      } catch {
+        showToast("Clipboard permission denied");
+      }
+    }
+
+    // Banner dismiss
+    el("close-banner")?.addEventListener("click", () => {
+      el("announcement-bar")?.classList.add("hidden");
+    });
+
+    // Quickstart Install Tabs
+    document.querySelectorAll(".install-tab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const mode = btn.dataset.installTab;
+        const isRemote = mode === "remote";
+        el("install-panel-remote").classList.toggle("hidden", !isRemote);
+        el("install-panel-stdio").classList.toggle("hidden", isRemote);
+
+        document.querySelectorAll(".install-tab").forEach((b) => {
+          const active = b.dataset.installTab === mode;
+          const isLeft = b.dataset.installTab === "remote";
+          const dot = b.querySelector("span span");
+          if (dot) dot.className = active ? "h-2.5 w-2.5 bg-[#f9922f]" : "h-2.5 w-2.5 bg-[#485768]";
+          b.className = active
+            ? `install-tab flex items-center justify-between ${isLeft ? "" : "border-t border-[#d7d4cb] sm:border-t-0 sm:border-l "}border-b-2 border-b-[#f9922f] bg-white px-6 py-4 text-left text-xs font-bold uppercase tracking-wider text-[#0d0d0d]`
+            : `install-tab flex items-center justify-between ${isLeft ? "" : "border-t border-[#d7d4cb] sm:border-t-0 sm:border-l "}border-b-2 border-b-transparent bg-[#edeae1] px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-[#606060] hover:text-[#0d0d0d]`;
+        });
+      });
+    });
+
+    // Verdict Preview Tabs
+    document.querySelectorAll(".verdict-tab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const mode = btn.dataset.verdictTab;
+        const isFailed = mode === "failed";
+        el("verdict-preview-failed").classList.toggle("hidden", !isFailed);
+        el("verdict-preview-passed").classList.toggle("hidden", isFailed);
+        document.querySelectorAll(".verdict-tab").forEach((b) => {
+          const active = b.dataset.verdictTab === mode;
+          if (!active) {
+            b.className = "verdict-tab px-3 py-1 font-mono text-[10px] font-semibold text-[#afbfd3] hover:text-white";
+          } else if (mode === "failed") {
+            b.className = "verdict-tab bg-[#EF4444] px-3 py-1 font-mono text-[10px] font-bold text-white";
+          } else {
+            b.className = "verdict-tab bg-[#10B981] px-3 py-1 font-mono text-[10px] font-bold text-[#000000]";
+          }
+        });
+      });
+    });
+
+    // Copy buttons
+    document.querySelectorAll(".copy-btn").forEach((btn) => {
+      btn.addEventListener("click", () => copyText(btn.dataset.copy, btn.dataset.copyLabel));
+    });
+    el("btn-copy-remote-json")?.addEventListener("click", () => {
+      copyText(el("remote-json-code").textContent, "Remote MCP JSON copied");
+    });
+    el("btn-copy-stdio-json")?.addEventListener("click", () => {
+      copyText(el("stdio-json-code").textContent, "Stdio MCP JSON copied");
+    });
+    el("btn-copy-prompt-1")?.addEventListener("click", () => {
+      copyText(el("sample-prompt-1").textContent, "Verification prompt copied");
+    });
+    el("btn-copy-prompt-2")?.addEventListener("click", () => {
+      copyText(el("sample-prompt-2").textContent, "Extraction prompt copied");
+    });
+
+    // Live /health check for MCP endpoint status strip
+    async function checkMcpHealth() {
+      const dot = el("endpoint-health-dot");
+      const text = el("endpoint-health-text");
+      try {
+        const res = await fetch("/health");
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        dot.className = "h-2.5 w-2.5 shrink-0 bg-[#10B981]";
+        text.className = "mt-1 font-mono text-xs font-semibold text-[#10B981]";
+        text.textContent = data.gemini_configured ? "LIVE • GEMINI READY" : "LIVE • AST MODE";
+      } catch {
+        dot.className = "h-2.5 w-2.5 shrink-0 bg-[#EF4444]";
+        text.className = "mt-1 font-mono text-xs font-semibold text-[#EF4444]";
+        text.textContent = "UNREACHABLE";
+      }
+    }
+    checkMcpHealth();
+  </script>
+</body>
+</html>

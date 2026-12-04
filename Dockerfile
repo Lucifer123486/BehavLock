@@ -12,6 +12,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY app ./app
 COPY static ./static
+COPY mcp_server.py .
 
 # Create non-root user for Cloud Run hardening
 RUN useradd --create-home --shell /bin/bash appuser \

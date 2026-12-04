@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import os
+from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, AsyncIterator, Dict, List, Optional
 
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -26,15 +28,36 @@ from app.gemini_miner import (
     mine_invariants_with_gemini,
 )
 from app.sandbox_runner import run_ai_unit_tests_in_sandbox, run_dual_sandbox
+from mcp_server import enable_in_process_mode, mcp as behavlock_mcp
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 STATIC_DIR = BASE_DIR / "static"
 
+# Run MCP tool invocations directly in-process when served from FastAPI.
+enable_in_process_mode()
+mcp_http_app = behavlock_mcp.streamable_http_app()
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    async with behavlock_mcp.session_manager.run():
+        yield
+
+
 app = FastAPI(
     title="BehavLock",
     description="Deterministic Behavioral-Equivalence Gate for AI Legacy Migrations",
     version="1.0.0",
+    lifespan=lifespan,
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+    expose_headers=["Mcp-Session-Id"],
 )
 
 if STATIC_DIR.exists():
@@ -88,6 +111,26 @@ def serve_demo() -> FileResponse:
     return FileResponse(str(demo_path))
 
 
+@app.get("/mcp", include_in_schema=False)
+def serve_mcp_page() -> FileResponse:
+    mcp_path = STATIC_DIR / "mcp.html"
+    if not mcp_path.exists():
+        raise HTTPException(status_code=404, detail="MCP integration page static/mcp.html not found.")
+    return FileResponse(str(mcp_path))
+
+
+@app.get("/download/mcp_server.py", include_in_schema=False)
+def download_mcp_server() -> FileResponse:
+    script_path = BASE_DIR / "mcp_server.py"
+    if not script_path.exists():
+        raise HTTPException(status_code=404, detail="MCP server script mcp_server.py not found.")
+    return FileResponse(
+        str(script_path),
+        media_type="text/x-python",
+        filename="behavlock_mcp_server.py",
+    )
+
+
 @app.get("/favicon.ico", include_in_schema=False)
 def serve_favicon() -> FileResponse:
     ico_path = STATIC_DIR / "favicon.ico"
@@ -106,6 +149,7 @@ def health_check() -> Dict[str, Any]:
         "service": "behavlock",
         "gemini_model": "gemini-2.5-flash",
         "gemini_configured": bool(os.environ.get("GEMINI_API_KEY", "").strip()),
+        "mcp_endpoint": "/api/mcp",
     }
 
 
@@ -239,3 +283,8 @@ async def global_exception_handler(_, exc: Exception) -> JSONResponse:
         status_code=500,
         content={"detail": f"Internal BehavLock error: {exc}"},
     )
+
+
+# Mount FastMCP Streamable HTTP ASGI app after /api/* REST routes so POST/GET /api/mcp
+# resolves cleanly without trailing-slash redirects.
+app.mount("/api", mcp_http_app)

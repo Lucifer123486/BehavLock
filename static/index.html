@@ -206,6 +206,10 @@
         <a href="#scenarios" class="flex h-full items-center px-5 text-[14px] tracking-[-0.0246rem] text-white hover:text-[#f9922f] transition">
           Scenarios
         </a>
+        <a href="/mcp" class="flex h-full items-center gap-1.5 px-5 text-[14px] font-medium tracking-[-0.0246rem] text-white hover:text-[#f9922f] transition">
+          <span class="h-1.5 w-1.5 bg-[#f9922f]"></span>
+          <span>MCP Server</span>
+        </a>
       </nav>
 
       <div class="flex items-center gap-4">
@@ -213,6 +217,9 @@
           <span id="nav-gemini-dot" class="h-2 w-2 bg-[#f9922f]"></span>
           <span>Gemini 2.5 Flash &bull; Cloud Run</span>
         </span>
+        <a href="/mcp" class="lg:hidden inline-flex h-[39px] items-center justify-center border border-[#485768] px-3 text-[13px] font-medium text-[#f9922f] hover:border-[#f9922f]">
+          MCP Server
+        </a>
         <a href="/demo" class="btn-dark-surface inline-flex h-[39px] items-center justify-center px-3.5 text-[14px] font-medium">
           Launch Live Demo
         </a>
@@ -266,6 +273,9 @@
           <div class="mt-6 flex flex-wrap items-center justify-center gap-4">
             <a href="/demo" class="btn-dark-surface inline-flex h-[48px] items-center justify-center px-6 text-[15px] font-semibold">
               Launch Live Demo
+            </a>
+            <a href="/mcp" class="inline-flex h-[48px] items-center justify-center border border-[#f9922f] bg-[#141c25] px-6 text-[15px] font-semibold text-[#f9922f] transition hover:bg-[#f9922f] hover:text-[#0d0d0d]">
+              Install MCP Server &rarr;
             </a>
             <a href="#platform" class="inline-flex h-[48px] items-center justify-center border border-[#485768] bg-[#000000]/80 px-6 text-[15px] text-white transition hover:border-[#f9922f] hover:text-[#f9922f]">
               See How It Works
@@ -994,9 +1004,12 @@
         <p class="mx-auto max-w-[560px] text-[16px] leading-[1.5] text-[#dedede]">
           Open the interactive BehavLock workbench to run AI tests, extract rules with Gemini, and inspect a signed 42/42 pass.
         </p>
-        <div class="pt-2">
+        <div class="pt-2 flex flex-wrap items-center justify-center gap-4">
           <a href="/demo" class="btn-dark-surface inline-flex h-[54px] items-center justify-center px-7 text-[16px] font-semibold">
             Launch Live Demo
+          </a>
+          <a href="/mcp" class="inline-flex h-[54px] items-center justify-center border border-[#f9922f] bg-[#000000] px-7 text-[16px] font-semibold text-[#f9922f] transition hover:bg-[#f9922f] hover:text-[#0d0d0d]">
+            Connect via MCP &rarr;
           </a>
         </div>
         <div class="pt-4 text-xs uppercase tracking-[0.06em] text-[#afbfd3]">
@@ -1072,6 +1085,8 @@
               <li><a href="/health" target="_blank" class="hover:text-white">GET /health</a></li>
               <li><a href="/api/fixtures" target="_blank" class="hover:text-white">GET /api/fixtures</a></li>
               <li><a href="/demo" class="hover:text-white">GET /demo</a></li>
+              <li><a href="/mcp" class="hover:text-white">GET /mcp</a></li>
+              <li><span class="text-[#f9922f]">POST /api/mcp</span></li>
               <li><span>POST /api/mine-invariants</span></li>
               <li><span>POST /api/run-gate</span></li>
             </ul>
@@ -1082,6 +1097,7 @@
       <div class="mt-14 flex flex-wrap items-center justify-between gap-4 border-y border-[#3c3c3c] py-5 text-xs text-white/60">
         <div class="flex gap-6">
           <a href="/demo" class="hover:text-white">Live Workbench</a>
+          <a href="/mcp" class="hover:text-white">MCP Server</a>
           <a href="#trifecta" class="hover:text-white">Architecture</a>
           <a href="#resources" class="hover:text-white">Docs</a>
         </div>
